@@ -112,15 +112,37 @@ function actor(id){
 
  chain(tail,.204*[1,.61,1.22,.39,.62,.85,.34][id]);
  const skin=bindOutfit(id,root,bones,legs,spine);
- let wings=group(spine,0,.26,.245),w=new Geo();
- for(let i of [-1,1])for(let j=0;j<9;j++){
- let a=j*.134-.22;
- let A=[i*.08,0,.03],B=[i*(.99-j*.058),.54-j*.087,.09],C=[i*1.65*cos(a),.44-1.56*sin(a),.04],D=[B[0]-.17*i,B[1]-.099,.071];
- w.quad(A,B,C,D,j%2?c:navy,[0,1,0]);w.rod(B,C,.02,.004,silk);w.rod(D,C,.016,.001,q)
- }
- w.mesh(wings,2);wings.visible=false;
+ const wings=group(spine,0,.26,.245);
+ wings.visible=false;
+ wings.dye=id;
  const locks=[];if(id<3)decorate(()=>{pins(head,id,c,q);regalia(head,arms,id,c,q,locks)});
  return {locks,root,body,spine,skin,voice,expression,mood,arms,legs,head,tail,tails,wings}
+}
+// Fold at the shoulder first, then extend the primaries around the compass.
+// Instantiate only for a flying character. Both sides share the dyed buffers.
+function glidePose(wings,t,fly,bank,dt,reset){
+ const travel=wings.travel=reset?Number(fly):clamp((wings.travel||0)+dt*(fly?3.9:-5.5));
+ wings.visible=travel>0;
+ if(!wings.visible)return 0;
+ if(!wings.sides)wings.sides=[-1,1].map(side=>{
+  const shoulder=group(wings);
+  shoulder.scale.x=side;
+  asset('Compass',shoulder,wings.dye);
+  const wrist=group(shoulder,.727,.218,.18);
+  asset('Plumes',wrist,wings.dye).position.copy(wrist.position).negate();
+  return {side,shoulder,wrist}
+ });
+ const smooth=u=>u*u*(3-2*u);
+ const open=smooth(travel),fan=smooth(clamp((travel-.16)/.84));
+ wings.rotation.x=.49+.042*sin(t*2.8);
+ wings.scale.setScalar(.19+.69*open);
+ for(const {side,shoulder,wrist} of wings.sides){
+  shoulder.rotation.y=-1.14*side*(1-open)+.078*side*bank;
+  shoulder.rotation.z=side*(-.8*(1-open)+.046*sin(t*3.3))+.11*bank;
+  wrist.rotation.z=-1.23*(1-fan)+.072*sin(t*3.3-.84)+.15*side*bank;
+  wrist.rotation.y=-.46*(1-fan)+.073*cos(t*3.3-.53)
+ }
+ return open
 }
 function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  let {body,arms,legs,head,tail,tails,wings}=model;
@@ -135,6 +157,8 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  const bank=dt&&speed!==null?clamp(atan2(sin(delta),cos(delta))/(dt*6),-1,1)*walk:0;
  model.facing=facing;
  model.bank=mix(model.bank||0,bank,blend);
+ const glide=glidePose(wings,t,fly,model.bank,dt,reset);
+ walk*=1-glide;
  const vertical=dt?(model.root.position.y-model.lastHeight)/dt:0;
  if(reset)model.impact=0;
  else if(model.airborne&&!jump)model.impact=clamp(-model.fall/9);
@@ -156,7 +180,7 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   foot.rise=mix(foot.rise||0,rise,blend);low=min(low,foot.rise)
  }
  const hip=.835+.005*sin(t*2.6)+low-walk*(.075+.022*sin(phase)**2)-cast*.038-.17*model.landing;
- body.rotation.x=fly?-.64:climb?-.22:-walk*.16-.29*model.landing;
+ body.rotation.x=mix(climb?-.22:-walk*.16-.29*model.landing,-.64,glide);
  const backhand=model.combo===2,finish=model.combo===3;
  const attackYaw=cast*(backhand?1.07:finish?-.55:-1.16);
  body.rotation.y=.8*attackYaw;
@@ -210,16 +234,15 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   leg.rotation.x=atan2(forward,down)+Math.acos(clamp((d*d+a*a-b*b)/(2*a*d),-1,1))-body.rotation.x;
   ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x-.24*swing;
   const lift=model.airWeight;
-  leg.rotation.x=mix(leg.rotation.x,fly?.11+i*.18:.32+i*.39+.25*model.rise,lift);
-  shin.rotation.x=mix(shin.rotation.x,fly?-.46:-.71-.22*model.rise,lift);
+  leg.rotation.x=mix(leg.rotation.x,mix(.32+i*.39+.25*model.rise,.11+i*.18,glide),lift);
+  shin.rotation.x=mix(shin.rotation.x,mix(-.71-.22*model.rise,-.46,glide),lift);
   ankle.rotation.x=mix(ankle.rotation.x,-.32,lift)
  }
  for(let {i,arm,elbow} of arms){
-  elbow.rotation.x=fly?.08:climb?.54:.16+.58*walk+.08*sin(t*2.6+i)+.38*cast;
+  elbow.rotation.x=mix(climb?.54:.16+.58*walk+.08*sin(t*2.6+i)+.38*cast,.08,glide);
   arm.rotation.x=climb?pi*.78+.45*sin(phase)*i:-i*.76*stride-.41*elbow.rotation.x+cast*(finish?2.5:i===(backhand?-1:1)?2.27:-.31);
-  arm.rotation.z=i*((fly?1.47:.18+.82*model.airWeight+.26*model.landing)+.043*sin(t*2.6)+cast*(finish?.83:.37));
+  arm.rotation.z=i*(mix(.18+.82*model.airWeight+.26*model.landing,1.39+.12*i*model.bank,glide)+.043*sin(t*2.6)+cast*(finish?.83:.37));
  }
- wings.visible=fly;wings.rotation.x=.5;wings.scale.y=.81+.13*sin(t*5)
 }
 function spriteFriend(){
  let g=new Geo(),r=group();

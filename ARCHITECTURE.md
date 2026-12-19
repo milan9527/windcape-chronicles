@@ -30,13 +30,15 @@
 
 | 制作来源 | 交付给浏览器的内容 |
 | --- | --- |
-| [build.py](art/build.py) 与 [city.py](art/city.py) 生成 `Windcape.blend` | [models.js](frontend/models.js) 包含角色分件、城门和花店建筑网格 |
+| [build.py](art/build.py)、[city.py](art/city.py) 与 [glider.py](art/glider.py) 生成 `Windcape.blend` | [models.js](frontend/models.js) 包含角色分件、滑翔翼、城门和花店建筑网格 |
 | [market.py](art/market.py) 生成 `Market.blend` | [market-data.js](frontend/market-data.js) 提供三座店铺外部模型和烘焙到顶点颜色的环境遮蔽 |
 | 浏览器运行时 | 生成地形、桥梁、植被、天空和店铺内部，放置模型、碰撞体和交互点 |
 
 Blender 的 Cycles 用于离线预览。实际游戏使用随项目分发的 [Three.js](frontend/lib/LICENSE) 实时绘制。三名队员共用基础模型，加载时创建 22 根骨骼，运行时通过配色、发饰和动作区分角色。修改模型后需重新导出，具体命令见[模型构建](OPERATIONS.md#blender-资产和渲染)。
 
-精细画质包含动态投影、湖面倒影、环境光遮蔽、特写景深、抗锯齿、柔光和描边。流畅与自动模式按近期帧率和帧间隔调整渲染分辨率。远景模型简化只减少绘制量，仍需加载完整资源。
+精细画质包含动态投影、湖面倒影、环境光遮蔽、特写景深、抗锯齿、柔光和描边。流畅与自动模式按近期帧率和帧间隔调整渲染分辨率。
+
+商业街开局只创建远景外观、碰撞体和交互点。玩家进入任一家店铺 34 米范围内时，[market.js](frontend/market.js) 请求三座店铺共用的模型包，加载材质贴图，再从最近的店铺开始分批解码。相机进入 23 米范围时切换为已就绪的精模。下载失败后保留远景外观，10 秒后允许重试。已加载的店铺在本次页面会话内复用。
 
 天气系统用一张 1024 × 1024 的俯视深度图记录最高一层静态遮挡。雨线、落点和石面反光据此判断是否露天。动态物体和多层空间内的风雨流动没有单独模拟。
 

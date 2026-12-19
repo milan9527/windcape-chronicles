@@ -18,6 +18,8 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
                                  args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader'])
     page = browser.new_page(viewport={'width': 1376, 'height': 768})
     errors = []
+    downloads = []
+    page.on('request', lambda req: downloads.append(req.url) if req.url.endswith('/market-data.js') else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
     # Advance the simulation at a fixed step so that software and hardware runs agree.
@@ -48,13 +50,19 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
     open_game(page, url, credentials)
     ready()
     draw('overlook')
+    assert not downloads and not js('marketStream.ready')
     for i, (x, z) in enumerate(doors):
         js('i=>select(i)', i)
         key('p')
         draw('portrait'+str(i), 9)
         key('p')
         js('([x,z])=>teleport(x,z)', [x, z])
+        if i == 0:
+            draw()
+            page.wait_for_function('marketStream.ready', polling=100)
         draw('door'+str(i), 27)
+        assert len(downloads) == 1
+        assert js('scene.children.filter(m=>m.isLOD && m.levels.length===2 && m.levels[0].object.material===mats[8] && m.levels[0].object.visible).length===3')
         assert js('i=>action?.includes(boutiques[i].name)', i), js('action')
         key('f')
         draw('room'+str(i), 14)

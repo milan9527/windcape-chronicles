@@ -64,7 +64,7 @@ blender -b --python-exit-code 1 -P art/build.py -- --render
 blender -b art/Windcape.blend --python-exit-code 1 -P art/architecture.py
 ```
 
-构建脚本会覆盖 `art/Windcape.blend` 和 `frontend/models.js`，手工改模请先另存工程。模型由 `art/build.py` 和 `art/city.py` 生成。脚本直接导出网格数据，不读取另存的工程。去掉第二行末尾的 `-- --render` 可跳过角色渲染。发布时只需要上传 `frontend/`。
+构建脚本会覆盖 `art/Windcape.blend` 和 `frontend/models.js`，手工改模请先另存工程。模型由 `art/build.py`、`art/city.py` 和 `art/glider.py` 生成。脚本直接导出网格数据，不读取另存的工程。去掉第二行末尾的 `-- --render` 可跳过角色渲染。发布时只需要上传 `frontend/`。
 
 ### 钟楼广场商铺
 

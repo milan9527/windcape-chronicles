@@ -308,6 +308,7 @@ function hudText(el,value){
  if(el.textContent!==value)el.textContent=value
 }
 function draw(){
+ marketStream.approach(inside?streetReturn:P);
  positionCamera();festivalScene();
  let distanceText='',o=inside?null:goal(),el=$('target');el.hidden=!o;
  if(o){

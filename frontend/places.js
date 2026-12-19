@@ -241,7 +241,7 @@ function stall(x,z,angle,color,kind){
   g.ball(u,2.16-h,-.64,.086,.177,.074,i%2?0xe84632:0xc9aa5a,7,4)
  }
  const m=new T.LOD();
- m.addLevel(marketMesh(kind),0);
+ marketStream.register(m,kind);
  m.addLevel(g.mesh(m,6),23,.1);
  m.rotation.y=angle;m.position.set(x,3.15,z);scene.add(m);
  solid.box('stall',x,z,3.06,4.47,2.92,1.53,angle);

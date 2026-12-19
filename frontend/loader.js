@@ -149,6 +149,7 @@ function asset(name,parent,id=0){
   g.setAttribute('col',new T.BufferAttribute(c,3,true));
 
   g.setAttribute('dye',new T.BufferAttribute(Uint8Array.from({length:count},(_,j)=>bytes[13*j+12]),1));
+  if(name==='Compass'||name==='Plumes')g.setAttribute('rest',g.attributes.position);
   const surface=importedMeshes[name][3];
   if(surface)g.setAttribute('surface',new T.BufferAttribute(Uint8Array.from(atob(surface),c=>c.charCodeAt(0)),1));
   buffers.set(key,[g,['Gate','House','Beacon'].includes(name)?mats[6]:costume])

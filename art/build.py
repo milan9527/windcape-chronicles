@@ -374,6 +374,7 @@ for j in range(23):
 grid(rows,False,True)
 jewel(.126,-1.094,.159,.021,.057,gold)
 finish('Mantle',(.073,1.33,.129))
+exec(Path('art/glider.py').read_text())
 # Symmetrical rig parts remain separate for animation in the client.
 for part,angle in [('Mantle',.12),('Sleeve',.21),('Glove',.21),('Shoe',.061),('Thigh',.061),('Boot',.061)]:
  obj=models[part];obj.rotation_euler.y=-angle

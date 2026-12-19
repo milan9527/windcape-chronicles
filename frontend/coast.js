@@ -51,12 +51,12 @@ const coast=(()=>{
   }
   g.mesh(root,2);glow(root,0,.3,.32,1.65,teal,.53)
  }
- enemy(21.7,7.8,false,buildRay);
+ enemy(19.25,10,false,buildRay);
  const f=foes.at(-1);
  f.ray=true;f.hp=f.maxhp=3800;f.bar.firstChild.nodeValue='岚翼鳐';
  f.root.visible=f.shadow.visible=f.warning.visible=false;
  function reset(){
-  engaged=false;f.timer=2;f.hp=f.maxhp;f.evadeUntil=f.until=0;f.aura=-1
+  engaged=false;f.warning.visible=false;f.timer=2;f.hp=f.maxhp;f.evadeUntil=f.until=0;f.aura=-1
  }
  function lightning(point){
   const g=new Geo(),path=[[0,0,0],[.36,1.55,.08],[-.18,1.46,0],[.24,3.1,-.25],[0,5,0]];
@@ -80,8 +80,8 @@ const coast=(()=>{
  });
  function enemyTick(dt){
   const {p,home,root,warning}=f;
-  const range=dist(home);
-  if(engaged&&range>10)reset();
+  const range=dist(summit);
+  if(engaged&&range>=10)reset();
   if(!engaged&&(range<7||f.hp<f.maxhp))engaged=true;
   if(engaged){
    const previous=f.timer;
@@ -130,7 +130,7 @@ const coast=(()=>{
   phase='flight';ascending=true;passed=0;
   face=yaw=atan2(P.x-shore.x,P.z-shore.z);pitch=.26;stamina=100;
   fly=swim=climb=false;air=true;vy=17;dash=0;
-  music(5,9,12,17);pulse(P,teal,3)
+  notify('逐风渡海 · 依次穿过三道风环');music(5,9,12,17);pulse(P,teal,3)
  }
  function win(){
   phase='lift';engaged=false;music(8,12,16);notify('风场已开启 · 靠近晴川台风晶')

@@ -27,7 +27,7 @@ function destinations(){
  return [
   ...chests.map((chest,i)=>({id:'c'+i,name:chest.name+'宝箱',point:chest.mesh.position,chest})).filter(o=>!o.chest.taken),
   ...waypoints.map(([name,x,z],i)=>({id:'w'+i,name,point:at(x,z)})),
-  {id:'bell',name:'潮音钟',point:bell}
+  {id:'bell',name:'潮音钟',point:bell},coast.destination()
  ]
 }
 function track(destination){
@@ -93,7 +93,7 @@ function finishTrial(won){
 
 let petals;
 function updateJourney(){
- if(mapPin&&!trial&&!inside&&!mapPin.chest&&dist(mapPin.point)<2.4){
+ if(mapPin&&!trial&&!inside&&!mapPin.chest&&!mapPin.coast&&dist(mapPin.point)<2.4){
   notify('已抵达 · '+mapPin.name);mapPin=null
  }
  if(trial&&(t-trial.start>=90||dist(challenger.home)>tideRadius))return finishTrial(false);
@@ -161,6 +161,11 @@ function updateGuide(distanceText){
   const enemy=trial?challenger:f;
   hint=trial&&dist(enemy.home)>13&&!enemy.move?'接近金线，请向乐台中央移动':tideHint(enemy)
  }
+ if(mapPin?.coast&&!inside&&!trial){
+  title='逐风渡海';instruction=coast.guide();
+  if(!f)hint=fly?'松开方向可沿当前朝向滑翔':'跟随金色标记前进'
+ }
+ if(f?.ray&&danger)hint='离开红圈 · 金圈与红圈重合时落雷';
  hudText($('questName'),title);
  hudText($('instruction'),instruction);
  hudText($('distance'),distanceText);

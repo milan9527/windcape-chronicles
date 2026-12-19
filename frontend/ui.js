@@ -75,6 +75,7 @@ function mapDraw(id){
  if(full&&stage===5)marker(bell.x,bell.z,'#9253ab','M0 -1.3L1 .7H-1Z',11);
  for(let [,x,z] of waypoints)marker(x,z,'#4fcaff','M0 -1.3L.8 0L0 1.2L-.8 0Z',10);
  for(let c of chests)if(!c.taken)marker(c.x,c.z,'#916339','M-1 -.7H1V.7H-1ZM-1 0H1',10);
+ if(stage===5){const p=coast.destination().point;marker(p.x,p.z,'#248b91','M0 -1.3L1 0L0 1.3L-1 0Z',10)}
  let o=goal();if(o)marker(o.x,o.z,'#ffb53a','M0 -1L1 0L0 1L-1 0ZM0 -.54L.54 0L0 .54L-.54 0Z',16,0,!full);
  marker((streetReturn||P).x,(streetReturn||P).z,'#05d9ca','M0 -1.3L.85 .9L0 .5L-.85 .9Z',18,-yaw);
  if(full){ctx.font='bold 19px sans-serif';ctx.textAlign='center';ctx.fillStyle='white';ctx.shadowColor='#182438';ctx.shadowBlur=5;

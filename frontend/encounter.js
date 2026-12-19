@@ -81,6 +81,7 @@ function resetTide(f){
  f.warning.visible=false
 }
 function dangerAt(f){
+ if(f.ray)return f.warning.visible&&dist(f.warning.position)<2.8&&abs(P.y-f.warning.position.y)<2.2;
  if(!f.boss)return f.warning.visible&&dist(f.p)<2.8&&P.y<f.p.y+1.9;
  if(!f.move)return false;
  const d=dist(f.warning.position);

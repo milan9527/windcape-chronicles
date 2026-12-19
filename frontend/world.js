@@ -358,9 +358,11 @@ function world(){
  for(let i=0;i<165;i++){
  let x=rand(-39,39),z=rand(-41,43);
  if(abs(x)<10||hypot(x,z-22)<10)continue;
- pine(x,z,rand(2.1,6.6))
+ const h=rand(2.1,6.6);
+ // Preserve the seeded layout outside the two clearings.
+ if(hypot(x-11,z-11)>4.3&&hypot(x-21,z-10)>6.1)pine(x,z,h)
  }
- for(let [x,z,s,p,l] of [[8.7,16.2,1.49,1,-.45],[-11,15,.99,0,.1],[-9,5,1.19,1],[10,3,1.4],[5,-2,1,1],[-8,-38,1.27,1],[7,-39,1],[13,24,1],[-13,28,1.36,1],[-5,33,1.2],[0,39,1.4,1],[19,12,1],[-29,-9,1,1]])tree(x,z,s,p,l);
+ for(let [x,z,s,p,l] of [[8.7,16.2,1.49,1,-.45],[-11,15,.99,0,.1],[-9,5,1.19,1],[10,3,1.4],[5,-2,1,1],[-8,-38,1.27,1],[7,-39,1],[13,24,1],[-13,28,1.36,1],[-5,33,1.2],[0,39,1.4,1],[16,15,1],[-29,-9,1,1]])tree(x,z,s,p,l);
  for(let [x,z,k] of [[-4.12,19,1.48],[4.3,20,1.15],[-3.5,19.55,.63],[3.66,20,.55],[-6,17.6,1.77],[6,17,1.85]])rock(x,ground(x,z),z,k)
  decorate(adornBridge);decorate(festivalDecor);decorate(places);
  stone.mesh(scene,5);castle.mesh(scene,6);foam.mesh(scene,3);

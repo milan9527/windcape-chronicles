@@ -124,6 +124,9 @@ function paint(style){
  float v=.36+.52*nl+.15*n.y;
  #if STYLE==2
  v=.19+.62*smoothstep(-.23,.02,nl)+.10*n.y;
+ // Palette swatches from world.js distinguish metal and luminous inlays.
+ finish=distance(col,vec3(1.,.7804,.3922))<.005?1.:
+        distance(col,vec3(.1333,1.,.9216))<.005?2.:0.;
  if(distance(col,vec3(1.,.851,.757))<.01)v=.68+.19*nl;
  #endif
  color=col*mix(vec3(.61,.68,.85),vec3(1.11,1.064,1.01),clamp(v,0.,1.));
@@ -165,6 +168,17 @@ function paint(style){
  #if STYLE==4
  vec4 leaf=texture2D(leafMap,coord);
  if(leaf.a<.45) discard;
+ // Feather foliage crossing the play camera, preserving the reflection pass.
+ if(mirrorPass<.5 && d<12.){
+  vec3 axis=focus-cameraPosition,ray=pos-cameraPosition;
+  float along=dot(axis,ray)/max(.01,dot(axis,axis));
+  if(along>=0. && along<1.){
+   float width=length(ray-along*axis);
+   float radius=mix(.66,1.28,along);
+   float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+   if(smoothstep(radius,radius+.42,width)<noise)discard;
+  }
+ }
  c*=.54+.72*leaf.r;
  #elif STYLE==1
  float sheen=pow(max(.0,dot(normalize(cameraPosition-pos),vec3(.53,-.77,-.32))),3.);
@@ -245,8 +259,16 @@ function paint(style){
  c=mix(c,vec3(.91,.966,1.)*(.83+.17*norm.y),smoothstep(37.,39.,pos.y+low.r*14.+low.b*7.+norm.y*6.));
  #endif
  #elif STYLE==2
- float edge=1.-abs(dot(normalize(cameraPosition-pos),norm));
- c+=vec3(.27,.19,.089)*smoothstep(.69,.97,edge)*max(.0,.52+norm.y-.6*norm.x);
+ vec3 eye=normalize(cameraPosition-pos),N=normalize(norm);
+ float edge=1.-abs(dot(eye,N));
+ float spec=max(0.,dot(normalize(eye+sun),N));
+ vec3 rim=mix(vec3(.33,.24,.12)+dusk*vec3(.18,.02,.0),vec3(.21,.38,.68),night);
+ c+=rim*smoothstep(.59,.97,edge)*max(.0,.52+N.y-.6*N.x);
+ if(finish>.5&&finish<1.5){
+  float sky=reflect(-eye,N).y;
+  c*=.76+.29*smoothstep(-.21,.04,sky);
+  c+=vec3(.61,.50,.26)*(smoothstep(.92,.996,spec)+.34*smoothstep(.45,.58,sky));
+ }else if(finish<.5)c+=vec3(.10,.14,.19)*wet*smoothstep(.87,1.,spec)*max(0.,N.y);
  #endif
  #if STYLE!=3
  float sunlit=smoothstep(-.15,.72,dot(norm,sun));
@@ -355,6 +377,9 @@ function paint(style){
   vec3 sheen=mix(mix(vec3(.76,.885,1.),vec3(.98,.72,.65),dusk),vec3(.25,.43,.76),night);
   c=mix(c*(1.-.16*wet),sheen,pool*(.075+.51*grazing*grazing));
  }
+ #endif
+ #if STYLE==2
+ if(finish>1.5)c+=vec3(.04,.48,.51)*(.35+.65*night+.1*sin(t*2.8+pos.y));
  #endif
  gl_FragColor=vec4(mix(c,haze,fog),1.);
  }`});

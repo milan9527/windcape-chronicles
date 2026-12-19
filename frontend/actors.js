@@ -130,6 +130,19 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  const target=speed===null?walk:clamp(speed/5.36);
  model.gait=mix(model.gait||0,target,blend);
  walk=model.gait;
+ // Bank from locomotion yaw only. An attack twists the torso independently.
+ const facing=model.root.rotation.y,delta=facing-model.facing;
+ const bank=dt&&speed!==null?clamp(atan2(sin(delta),cos(delta))/(dt*6),-1,1)*walk:0;
+ model.facing=facing;
+ model.bank=mix(model.bank||0,bank,blend);
+ const vertical=dt?(model.root.position.y-model.lastHeight)/dt:0;
+ if(reset)model.impact=0;
+ else if(model.airborne&&!jump)model.impact=clamp(-model.fall/9);
+ else model.impact*=Math.exp(-dt*10);
+ model.airborne=jump;model.fall=vertical;
+ model.landing=mix(model.landing||0,model.impact,blend);
+ model.airWeight=mix(model.airWeight||0,jump?1:0,blend);
+ model.rise=mix(model.rise||0,clamp(vertical/7,-1,1),blend);
  const phase=model.phase=((model.phase||0)+dt*(speed===null?9:min(17,speed*2.35)))%tau;
  const stride=sin(phase)*walk,cast=sin(hit*pi);
  model.expression.value=mix(model.expression.value,clamp(.45*walk+.94*cast),blend);
@@ -142,14 +155,14 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   }
   foot.rise=mix(foot.rise||0,rise,blend);low=min(low,foot.rise)
  }
- const hip=.835+.005*sin(t*2.6)+low-walk*(.075+.022*sin(phase)**2)-cast*.038;
- body.rotation.x=fly?-.64:climb?-.22:-walk*.16;
+ const hip=.835+.005*sin(t*2.6)+low-walk*(.075+.022*sin(phase)**2)-cast*.038-.17*model.landing;
+ body.rotation.x=fly?-.64:climb?-.22:-walk*.16-.29*model.landing;
  const backhand=model.combo===2,finish=model.combo===3;
  const attackYaw=cast*(backhand?1.07:finish?-.55:-1.16);
  body.rotation.y=.8*attackYaw;
- model.spine.rotation.set(.022*sin(t*2.8)+.05*walk,.106*stride+.2*attackYaw,.033*stride+.014*sin(t*1.4));
+ model.spine.rotation.set(.022*sin(t*2.8)+.05*walk,.106*stride+.2*attackYaw,.033*stride+.014*sin(t*1.4)+.19*model.bank);
  body.position.set(0,hip-.866*cos(body.rotation.x),-.866*sin(body.rotation.x));
- head.rotation.y=.093*sin(t*1.52)-.077*stride;
+ head.rotation.y=.093*sin(t*1.52)-.077*stride+.21*model.bank;
  head.rotation.x=-body.rotation.x*.57-.58*model.spine.rotation.x;
  head.rotation.z=-.52*model.spine.rotation.z;
  // Angular springs, substepped for slow frames. Reset after off-screen time.
@@ -190,18 +203,21 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  // Solve thigh and shin lengths in the sagittal plane, keeping soles level in stance.
  for(let {i,leg,shin,ankle,rise} of legs){
   leg.rotation.z=i*.044;
-  if(jump){leg.rotation.x=.28+i*.39;shin.rotation.x=-.68;ankle.rotation.x=-.32;continue}
   const swing=max(0,i*cos(phase))*walk;
   const forward=i*.34*stride,down=hip-.092-rise-.178*swing;
   const a=.42,b=.333,d=clamp(hypot(down,forward),a-b+.001,a+b-.0001);
   shin.rotation.x=-Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
   leg.rotation.x=atan2(forward,down)+Math.acos(clamp((d*d+a*a-b*b)/(2*a*d),-1,1))-body.rotation.x;
-  ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x-.24*swing
+  ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x-.24*swing;
+  const lift=model.airWeight;
+  leg.rotation.x=mix(leg.rotation.x,fly?.11+i*.18:.32+i*.39+.25*model.rise,lift);
+  shin.rotation.x=mix(shin.rotation.x,fly?-.46:-.71-.22*model.rise,lift);
+  ankle.rotation.x=mix(ankle.rotation.x,-.32,lift)
  }
  for(let {i,arm,elbow} of arms){
   elbow.rotation.x=fly?.08:climb?.54:.16+.58*walk+.08*sin(t*2.6+i)+.38*cast;
   arm.rotation.x=climb?pi*.78+.45*sin(phase)*i:-i*.76*stride-.41*elbow.rotation.x+cast*(finish?2.5:i===(backhand?-1:1)?2.27:-.31);
-  arm.rotation.z=i*((fly?1.47:jump?1:.18)+.043*sin(t*2.6)+cast*(finish?.83:.37));
+  arm.rotation.z=i*((fly?1.47:.18+.82*model.airWeight+.26*model.landing)+.043*sin(t*2.6)+cast*(finish?.83:.37));
  }
  wings.visible=fly;wings.rotation.x=.5;wings.scale.y=.81+.13*sin(t*5)
 }

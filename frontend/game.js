@@ -63,8 +63,9 @@ for(let [x,z,name] of [
  const chest={x,z,name,mesh,taken:false};chests.push(chest);
  solid.box('chest',x,z,p.y,p.y+.8,1.08,.78).enabled=()=>!chest.taken
 }
-function enemy(x,z,boss){
+function enemy(x,z,boss,build=null){
  let root=group(),g=new Geo(),size=boss?1.83:.97;
+ if(build)build(root);else{
  g.ball(0,0,0,.67,.72,.57,0x3d2667,9,6);
  g.ball(0,.02,.19,.62,.57,.46,0x171b40,9,6);
  for(let i of [-1,1]){
@@ -75,6 +76,7 @@ function enemy(x,z,boss){
  }
  gem(g,0,.51,.5,.115,.24,0xffaa65);g.ring(0,0,0,.92,.042,0xda79fc,32,1.14);
  g.mesh(root,2);root.scale.setScalar(size);glow(root,0,0,.62,1.76,0xff2277,.57);
+ }
  let p=at(x,z),bar=document.createElement('div');bar.className='enemy';$('labels').append(bar);
  bar.innerHTML=(boss?'寂潮之灵':'噬音灵')+'<i></i>';let maxhp=boss?6300:1380;
  let warning=boss?tideMarker():new Geo().ring(0,0,0,2.8,.12,0xff472b,56,pi/2).mesh();
@@ -85,7 +87,7 @@ function enemy(x,z,boss){
 }
 enemy(-2.5,2,false);enemy(3.5,3,false);enemy(0,-43,true);
 let trial=null,buffered=null;
-function alive(f){return f.hp>0&&(trial?!!f.trial:!f.trial&&stage===(f.boss?3:1))}
+function alive(f){if(f.ray)return f.hp>0&&coast.alive();return f.hp>0&&(trial?!!f.trial:!f.trial&&stage===(f.boss?3:1))}
 function nearest(range=Infinity){
  let found=null;
  for(let f of foes)if(alive(f)&&dist(f.p)<range){range=dist(f.p);found=f}
@@ -165,7 +167,7 @@ function cast(type){
  if(q&&idx===0)hp=hp.map((h,i)=>min(hpMax[i],h+770));
  let who=idx;
  for(let m of foes){
- if(!alive(m)||!(q?dist(m.p)<range:e?dist(m.p,pos)<(idx===2?8:5):m===f))continue;
+ if(!alive(m)||(m.ray&&dist(m.home)>10)||!(q?dist(m.p)<range:e?dist(m.p,pos)<(idx===2?8:5):m===f))continue;
  let reaction=m.until>t&&m.aura!==who,bonus=reaction?450:0;
  let value=(q?1250:e?540:[0,146,168,228][comboStep])+(idx===1?62:0)+bonus;
  let text=reaction?['','焰旋 ','风雷 ','爆鸣 '][who+m.aura]:'';
@@ -177,7 +179,7 @@ function cast(type){
  }
  m.aura=who;m.until=t+5;m.hp-=value;
  gameAudio.hit();damage(m.root.position.clone().add(V(0,1,0)),text+value,a.color);pulse(m.p,a.lil,m.hp<=0?3:e?1.7:.94);
- if(m.hp<=0){if(m.trial)return finishTrial(true);coins+=m.boss?290:60;fruit++;music(8,12)}
+ if(m.hp<=0){if(m.ray){coast.win();continue}if(m.trial)return finishTrial(true);coins+=m.boss?290:60;fruit++;music(8,12)}
  }
  if((stage===1||stage===3)&&!nearest())advance()
 }
@@ -200,6 +202,7 @@ function updateEnemies(dt){
  let {root,bar,p,boss,size,warning}=f;
  root.visible=f.shadow.visible=alive(f);bar.hidden=true;warning.visible=false;
  if(!alive(f)){bar.hidden=true;continue}
+ if(f.ray){coast.enemyTick(dt);continue}
  let d=dist(p),r=2.8;
  if(boss&&(d<14||f.trial||f.move)){
   updateTide(f,dt,d);
@@ -319,7 +322,7 @@ function draw(){
  action=o&&dist(o)<(stage===4?2.65:3.25)&&stage%2===0?['与阿禾交谈','','唤醒引潮铃','','敲响潮音钟'][stage]:obj;
  if(!action&&stage===5&&!inside&&dist(bell)<2.65)action='潮音试炼';
  if(festivalActive()&&dist(station().point)<2.55&&abs(P.y-station().point.y)<2)action='回应风铃';
- if(!action)action=localOffer();
+ if(!action)action=coast.offer()||localOffer();
  if(trial)action=null;
  $('use').hidden=!action;
  if(action&&action!==draw.prev)$("use").innerHTML='<kbd>F</kbd>'+(obj===action?'开启宝箱':action);
@@ -340,8 +343,9 @@ function draw(){
  present()
 }
 function update(dt){
- time.value=t+=dt;move(dt);if(dist(keeper)<12)pose(keeperActor,t,0,false,false,0,false);updateQuarter(dt);if(!inside)updateEnemies(dt);if(!mode)updateJourney();
- battleView+=((!inside&&nearest(14)?.boss?1:0)-battleView)*min(1,dt*4);
+ time.value=t+=dt;move(dt);if(dist(keeper)<12)pose(keeperActor,t,0,false,false,0,false);updateQuarter(dt);coast.update();if(!inside)updateEnemies(dt);if(!mode)updateJourney();
+ const opponent=!inside&&nearest(14);
+ battleView+=((opponent?.boss||opponent?.ray?1:0)-battleView)*min(1,dt*4);
  for(let m of mills)m.rotation.z+=dt*.49;
  bells.forEach((b,i)=>{b.position.y=1.31+.09*sin(t*2);b.rotation.y+=dt*(stage>2+i*2?2:.36)});
  for(let i=effects.length-1;i>=0;i--){
@@ -454,7 +458,7 @@ function menu(id){
  title='旅行手记 · '+$('questName').textContent;
  body='<p>'+['潮音城失去了钟声。去山坡下找守钟人，问问昨夜发生了什么。','守钟人的弟弟还在海上。用不同的元素连续攻击，驱散吞噬钟声的精灵。','走到小铃旁，让旋律传到海面上。','船上的水手还在回应。躲开红圈，切换伙伴施放爆发。澜音的爆发能治疗全队。','海风已经抵达广场。去敲响金色的潮音钟，为归船指路。','船队平安归来。地图上的传送点已全部开启，褐色标记指向未开启的宝箱。'][stage]+'</p><p>'+tasks.slice(0,stage+1).map((a,i)=>(i===stage?'◆　':'✓　')+a).join('<br>')+'</p>'+button('map','查看地图')+button('close','继续旅行')
  }
- if(id==='quest'&&!inside&&stage===5)body=festivalJournal(button)+body;
+ if(id==='quest'&&!inside&&stage===5)body=festivalJournal(button)+'<h3>逐风渡海</h3><p>从东坡前往晴川台，驱散岚翼鳐，穿过三道风环飞往东岸。完成可恢复全队生命和体力。刷新页面后从东坡重新开始。</p>'+button('coast',coast.guide()+' · 追踪')+body;
  if(id==='melody')({title,body}=melodyPanel(button));
  if(id==='quest'&&!inside)for(const n of [0,2,4])if(stage>n)body+=button('replay'+n,'▶　'+chapters[n]);
  if(id==='map'){
@@ -471,6 +475,7 @@ function menu(id){
 }
 function interact(){
  if(!action)return;
+ if(action===coast.offer())return coast.use();
  if(action==='回应风铃'){menu('melody');listen();return}
  if(action==='潮音试炼')return menu('challenge');
  if(offer&&action===offer.label){offer.run();action=offer=null;return}
@@ -490,6 +495,7 @@ $('dim').onclick=e=>{
   replay=Number(k.slice(6));line=0;menu('story')
  }
  else if(k==='festival')beginVoyage();
+ else if(k==='coast')track(coast.destination());
  else if(k==='untrack'){pausedVoyage=true;mapPin=null;closeMenu();draw()}
  else if(k==='wisp'){
   charmOn=!charmOn;

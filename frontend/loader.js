@@ -73,7 +73,7 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
    base=col;local=rest;ramp=dye;finishMap=vec2(floor(surface/64.)/3.,mod(surface,64.)/63.);
    gl_Position=projectionMatrix*viewMatrix*p;
  }`,fragmentShader:`
- uniform vec3 sun;uniform float dusk,night,rain;
+ uniform vec3 sun;uniform float dusk,night,rain,wet;
  varying vec3 base,n,local,eye;varying float ramp;varying vec2 finishMap;
  void main(){
    vec3 v=normalize(eye),m=normalize(n);
@@ -95,6 +95,9 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
    }else{
      // GGX + Schlick with a soft shoulder to retain the painted colour ramp.
      float metal=finishMap.x,rough=max(.21,finishMap.y);
+     float film=wet*smoothstep(-.3,.8,m.y)*(1.-metal);
+     rough=mix(rough,.29,.58*film);
+     c*=1.-.095*film;
      vec3 h=normalize(v+sun);
      float nv=max(.01,dot(m,v)),nh=max(0.,dot(m,h)),light=max(0.,nl);
      float a2=rough*rough*rough*rough,d=nh*nh*(a2-1.)+1.;
@@ -106,6 +109,7 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
      float sky=smoothstep(-.25,.45,reflect(-v,m).y);
      c*=mix(vec3(1.),mix(vec3(.58,.45,.38),vec3(1.12,1.08,1.15),sky),metal);
      c+=spec/(.56+spec)+vec3(1.,.89,.64)*(.33+.23*metal)*rim;
+     c+=vec3(.14,.23,.29)*film*sky*(.24+edge*edge);
      if(ramp>7.5){
        vec2 thread=local.xy*vec2(888.,1240.);
        c*=1.+.04*sin(thread.x)*cos(thread.y)*(1.-smoothstep(.9,3.,length(fwidth(thread))));
@@ -113,6 +117,8 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
      if(ramp>11.5)c=mix(c,base,.56)+vec3(.04,.11,.12);
      if(ramp>7.5 && ramp<11.5)c+=vec3(.016,.069,.087)*pow(edge,2.);
    }
+   // Sky fill and warm ground bounce in the shaded half of the pose.
+   c+=base*mix(vec3(.072,.038,.012),vec3(.025,.065,.113),.5+.5*m.y)*(1.-key);
    c*=mix(vec3(1.),mix(vec3(.89,.8,.97),vec3(1.17,.91,.72),key),dusk);
    if(night>.5)c=c*vec3(.64,.72,.96)+rim*vec3(.18,.44,.68)*(.29+.71*key);
    c+=vec3(.43,.19,.06)*dusk*rim*max(0.,nl);

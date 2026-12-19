@@ -1,6 +1,7 @@
 """Run against a deployed site. Use disposable QA accounts."""
 import json
 import hashlib
+import re
 import time
 from test_player import temporary_player, manage, dynamo
 import secrets
@@ -100,6 +101,8 @@ with temporary_player() as first, temporary_player() as second, temporary_player
     other = check(login, 200, body=first)
     check(save, 401, a)
     updated = dict(first, password=manage("reset", first["player"]))
+    for account in (first, updated):
+        assert re.fullmatch(r"[a-hjkm-np-z]{12}", account["password"])
     check(save, 401, other)
     check(login, 401, body=first)
     new = check(login, 200, body=updated)

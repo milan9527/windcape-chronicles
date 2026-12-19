@@ -8,6 +8,11 @@ import secrets
 import subprocess
 
 
+def player_password():
+    # Keep mobile entry on one keyboard and omit i, l and o.
+    return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(12))
+
+
 @functools.lru_cache()
 def table():
     return subprocess.check_output([
@@ -46,7 +51,7 @@ def manage(action, name):
     if action == "disable":
         user["disabled"] = {"BOOL": True}
     elif action in ("create", "reset"):
-        password = secrets.token_urlsafe(18)
+        password = player_password()
         salt = secrets.token_bytes(16)
         derived = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600000)
         user.update(salt={"S": salt.hex()}, passwordHash={"S": derived.hex()})

@@ -4,6 +4,7 @@ kbd, #help, #party div {display:none}
 #gate section {margin-block:auto}
 #gate input {user-select:text}
 #gate button {min-height:42px}
+#portraitBar button, #photoBar button {min-height:44px;min-width:48px;font-size:14px}
 nav {top:5px;right:12px;gap:3px}
 nav button {width:44px;height:44px;padding:9px}
 #radar {top:17px;left:19px;width:76px;height:76px}

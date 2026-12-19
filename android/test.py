@@ -28,6 +28,7 @@ with temporary_player() as credentials, sync_playwright() as pw, zipfile.ZipFile
     page.route(origin+'/**',serve)
     page.add_init_script("""
         window.requestAnimationFrame=()=>0;
+        window.AndroidPhoto={save:uri=>{window.captured=uri;return true}};
         const connect=AudioNode.prototype.connect;
         AudioNode.prototype.connect=function(target,...args){
             if(target===this.context.destination){
@@ -96,11 +97,33 @@ with temporary_player() as credentials, sync_playwright() as pw, zipfile.ZipFile
     send('End')
     assert page.evaluate('zoom < 4')
     assert page.evaluate('fengBack() && mode==="help"')
-    page.touchscreen.tap(*xy('[data-do=sound]'))
-    page.wait_for_timeout(400)
-    assert page.evaluate('peak() === 0')
-    page.touchscreen.tap(*xy('[data-do=sound]'))
+    def tap_menu(selector):
+        page.eval_on_selector(selector, 'e=>e.scrollIntoView({block:"center"})')
+        page.touchscreen.tap(*xy(selector))
+    tap_menu('[data-do=sound]')
+    assert page.evaluate("gameAudio.label==='关'")
+    # The master gain fades exponentially and the analyser retains previous samples.
+    page.wait_for_function('peak() < 1e-6', polling=100,timeout=5000)
+    tap_menu('[data-do=sound]')
+    assert page.evaluate("gameAudio.label==='开'")
     page.evaluate('fengBack()')
+    assert page.evaluate('fengBack() && mode==="help"')
+    tap_menu('[data-do=portrait]')
+    assert page.evaluate('!!storedCamera')
+    page.touchscreen.tap(*xy('[data-portrait=next]'))
+    page.touchscreen.tap(*xy('[data-portrait=g]'))
+    assert page.evaluate('idx===1 && poseIndex!==0')
+    page.evaluate('()=>{update(.025);draw()}')
+    page.touchscreen.tap(*xy('[data-portrait=o]'))
+    assert page.evaluate('mode==="photo"')
+    assert page.evaluate("""[...document.querySelectorAll('[data-photo]')].every(b=>{
+      const r=b.getBoundingClientRect();
+      return r.width>0 && r.height>=44 && r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight;
+    })""")
+    page.touchscreen.tap(*xy('[data-photo=save]'))
+    page.wait_for_function("window.captured?.startsWith('data:image/png;base64,iVBORw0KGgo')", polling=200,timeout=60000)
+    assert page.evaluate('fengBack() && !mode && !!storedCamera && fengBack() && !storedCamera')
+    print('portrait, photo export and back passed')
     page.evaluate('fengPause()')
     page.wait_for_function("mode==='help' && progress.status.includes('进度已保存')",polling=200)
     print('controls, audio and pause passed')

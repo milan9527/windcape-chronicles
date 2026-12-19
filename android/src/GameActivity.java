@@ -2,28 +2,39 @@ package cn.fengjia.journey;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.File;
+import java.nio.file.Files;
 import java.util.Collections;
 
 public final class GameActivity extends Activity {
     private static final String HOST = "d308ykj7g6xysi.cloudfront.net";
     private static final String START = "https://" + HOST + "/index.html";
     private WebView game;
+    private static final int SAVE_PHOTO = 1;
+    private File pendingPhoto;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null && state.containsKey("photo")) {
+            pendingPhoto = new File(getCacheDir(), state.getString("photo"));
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         FrameLayout frame = new FrameLayout(this);
@@ -64,7 +75,79 @@ public final class GameActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebChromeClient(new WebChromeClient());
         game.setWebViewClient(new LocalGame(getAssets()));
+        game.addJavascriptInterface(new PhotoExport(), "AndroidPhoto");
         game.loadUrl(START);
+    }
+
+    // WebView cannot download a blob URL. Only the system picker can grant a destination.
+    private final class PhotoExport {
+        @JavascriptInterface public boolean save(String data) {
+            if (data == null || data.length() > 16 * 1024 * 1024 ||
+                    !data.startsWith("data:image/png;base64,iVBORw0KGgo")) return false;
+            File temp = null;
+            try {
+                byte[] png = Base64.decode(data.substring(data.indexOf(',') + 1), Base64.NO_WRAP);
+                temp = File.createTempFile("photo-", ".png", getCacheDir());
+                Files.write(temp.toPath(), png);
+            } catch (IOException | IllegalArgumentException e) {
+                if (temp != null) temp.delete();
+                return false;
+            }
+            File photo = temp;
+            runOnUiThread(() -> chooseDestination(photo));
+            return true;
+        }
+    }
+
+    private void chooseDestination(File photo) {
+        if (isFinishing() || isDestroyed() || pendingPhoto != null ||
+                game == null || !START.equals(game.getUrl())) {
+            photo.delete();
+            return;
+        }
+        pendingPhoto = photo;
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                .putExtra(Intent.EXTRA_TITLE, "风岬纪行-" + System.currentTimeMillis() + ".png");
+        try {
+            startActivityForResult(create, SAVE_PHOTO);
+        } catch (android.content.ActivityNotFoundException missing) {
+            pendingPhoto = null;
+            photo.delete();
+            Toast.makeText(this, "未找到系统文件选择器", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingPhoto != null) state.putString("photo", pendingPhoto.getName());
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SAVE_PHOTO || pendingPhoto == null) return;
+        File photo = pendingPhoto;
+        pendingPhoto = null;
+        Uri target = data == null ? null : data.getData();
+        if (result != RESULT_OK || target == null || !"content".equals(target.getScheme())) {
+            photo.delete();
+            return;
+        }
+        new Thread(() -> {
+            boolean saved = false;
+            try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                if (out != null) {
+                    Files.copy(photo.toPath(), out);
+                    saved = true;
+                }
+            } catch (IOException | SecurityException e) {
+                saved = false;
+            } finally {
+                photo.delete();
+            }
+            String message = saved ? "照片已保存" : "保存失败，请重新选择位置";
+            runOnUiThread(() -> Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show());
+        }, "photo-export").start();
     }
 
     // Serve the packaged client under the API origin so session cookies remain first-party.

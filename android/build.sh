@@ -5,7 +5,8 @@ sdk=${ANDROID_HOME:-"$HOME/Android/Sdk"}
 bt=${BUILD_TOOLS:-"$sdk/build-tools/35.0.0"}
 platform=${ANDROID_JAR:-"$sdk/platforms/android-35/android.jar"}
 keys=${FENGJIA_KEYS:-"$HOME/.local/share/fengjia-android"}
-output=${1:-"$PWD/out/Fengjia-1.3.0.apk"}
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+output=${1:-"$PWD/out/Fengjia-${version:?Missing versionName}.apk"}
 mkdir -p "$(dirname "$output")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

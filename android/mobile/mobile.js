@@ -2,7 +2,7 @@
 
 function fengBack() {
   if (document.body.classList.contains('locked')) return false;
-  if (!document.body.inert) press('escape');
+  if (!document.body.inert) press(!mode && storedCamera ? 'p' : 'escape');
   return true;
 }
 
@@ -19,10 +19,15 @@ function fengPause() {
   } catch {}
   const view = document.getElementById('view');
   const panel = document.getElementById('panel');
+  function touchLabels(buttons) {
+    for (const button of buttons) button.textContent = button.textContent.replace(/ [GOP]$/, '');
+  }
+  touchLabels(document.querySelectorAll('[data-portrait]'));
   const hints = [
     '左手推摇杆移动，右手拖动画面转向，双指开合调整远近。轻点疾跑可闪避，长按持续奔跑。',
     '跳起后再点跳跃可滑翔。靠近目标时，点画面中的提示互动。贴近陡坡自动攀爬，入水自动游泳。',
-    '按住攻击可连续出招。点头像换人，五秒内交替施放不同元素的技能可追加伤害。'
+    '按住攻击可连续出招。点头像换人，五秒内交替施放不同元素的技能可追加伤害。金圈接近红圈时轻点疾跑可刷新元素技。',
+    '点「角色特写」切换队员和表情。拍照时可调整天色和天气，点「保存照片」选择保存位置。'
   ];
   new MutationObserver(() => {
     if (!panel.querySelector('#saveStatus')) return;
@@ -30,8 +35,7 @@ function fengPause() {
       if (i < hints.length) p.textContent = hints[i];
       else p.remove();
     });
-    const portrait = panel.querySelector('[data-do="portrait"]');
-    if (portrait) portrait.textContent = portrait.textContent.replace(/ P$/, '');
+    touchLabels(panel.querySelectorAll('[data-do=portrait],[data-do=photo],[data-do=mood]'));
   }).observe(panel, {childList:true});
 
   // Only fingers on the 3D scene participate. Movement and attack keep their own captures.

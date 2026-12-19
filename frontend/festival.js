@@ -255,6 +255,16 @@ function savePhoto(){
  view.toBlob(blob=>{
   savingPhoto=false;button.textContent=blob?'保存照片':'点击重试';
   if(!blob)return;
+  if(window.AndroidPhoto){
+   const reader=new FileReader();
+   savingPhoto=true;button.textContent='保存中…';
+   reader.onloadend=()=>{
+    savingPhoto=false;
+    button.textContent=reader.result&&AndroidPhoto.save(reader.result)?'保存照片':'点击重试'
+   };
+   reader.readAsDataURL(blob);
+   return
+  }
   const a=document.createElement('a');
   a.download='风岬纪行-'+Date.now()+'.png';
   const url=a.href=URL.createObjectURL(blob);

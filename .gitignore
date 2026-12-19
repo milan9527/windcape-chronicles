@@ -1,0 +1,24 @@
+# Local configuration, account exports and signing credentials
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+Fengjia-Login*.txt
+
+# Working files and build output
+__pycache__/
+*.py[cod]
+.venv/
+*.blend[0-9]*
+*.log
+android/out/
+
+# Keep the release and QR code linked by the web login page.
+frontend/downloads/*
+!frontend/downloads/Fengjia-1.3.0.apk
+!frontend/downloads/Fengjia-1.3.0.png

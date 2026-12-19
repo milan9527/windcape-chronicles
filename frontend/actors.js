@@ -1,0 +1,219 @@
+'use strict';
+const team=[
+ {name:'澜音',element:'风',mark:'wind',hair:0xffe6ae,low:0xb47666,cloth:0x138f95,lil:0x75ffdf,color:'#62ffe1',skill:'回风引',burst:'千叶长歌'},
+ {name:'赤翎',element:'火',mark:'fire',hair:0xe74932,low:0x7e2638,cloth:0xb82535,lil:0xff9437,color:'#ff8252',skill:'流焰',burst:'赤羽燎原'},
+ {name:'星弥',element:'雷',mark:'bolt',hair:0x9472da,low:0x4d3771,cloth:0x593aab,lil:0xe8b0ff,color:'#dca1ff',skill:'引雷',burst:'星光震荡'}
+];
+const navy=0x192441,ink=0x11152b,skin=0xffd9c1,cream=0xfffaee,silk=0xffd781;
+function gem(g,x,y,z,w,h,c,d=.026){
+ g.ball(x,y,z,w,h,d,c,4,2)
+}
+// Paired hair pins share a single draw call per adventurer.
+function pins(head,id,c,q){
+ const g=new Geo();
+ for(const side of [-1,1]){
+  const x=side*.215,z=-.138;
+  if(id===2){
+   for(let i=0;i<18;i++){
+    const p=j=>[x+side*(.04+.065*cos(j*.275-2.19)),.113+.078*sin(j*.275-2.19),z];
+    g.rod(p(i),p(i+1),.002+.012*sin(i*pi/18),.002+.012*sin((i+1)*pi/18),silk,6)
+   }
+   gem(g,x+side*.047,.122,z,.014,.035,q,.012);
+   gem(g,x+side*.047,.122,z,.032,.009,cream,.01)
+  }else{
+   const fire=id===1;
+   for(let j=0;j<3;j++){
+    let a=.4+j*.43,l=(fire?.195:.147)-j*.024;
+    let point=(d,w,h)=>[x+side*(sin(a)*d+cos(a)*w),.048+cos(a)*d-sin(a)*w,z+h];
+    let base=point(0,0,0),tip=point(l,0,.082),mid=point(l*.49,0,.009);
+    for(let i of [-1,1]){
+     let edge=point(l*.48,i*.023,.036);
+     g.quad(base,edge,tip,mid,i===1?(fire?q:cream):j%2?q:c,[0,.4,-1]);
+     g.rod(edge,tip,.003,.0007,silk,5)
+    }
+    g.rod(base,mid,.004,.002,silk,5)
+   }
+  }
+  g.ball(x,.043,z,.039,.043,.026,silk);
+  gem(g,x,.043,z-.026,.028,.034,c,.015);
+  gem(g,x,.051,z-.039,.008,.012,cream,.004);
+  for(let j=0;j<5;j++)g.ball(x+side*.021,.028-.017*j,z,.006,.009,.006,j%2?silk:cream,6,3);
+  gem(g,x+side*.021,-.073,z,.015,.034,q,.012);
+  gem(g,x+side*.021,-.11,z,.007,.012,silk,.006)
+ }
+ g.mesh(head,2)
+}
+// Each pair of pendants has independent inertia. The shoulder pieces follow the arm bones.
+function regalia(head,arms,id,c,q,locks){
+ const {hair,low}=team[id];
+ for(const {i,arm} of arms){
+  const shoulder=new Geo(),lock=group(head,i*.194,-.071,-.133),g=new Geo();
+  locks.push({lock,i});
+  shoulder.lathe(0,0,0,[[.006,.106,.107,0,0,silk],[.021,.109,.111,0,0,navy],
+   [.049,.095,.101,0,0,c],[.081,.069,.078,0,0,silk],[.089,.047,.056],[.092,0]],c,18);
+  for(let j=-2;j<=2;j++){
+   const a=.56*j,x=i*cos(a),z=sin(a),d=.102+.016*(2-abs(j)),h=.074+.017*(2-abs(j));
+   const A=[x*.078,.054,z*.078],B=[x*.114+z*.028,.007,z*.114-x*.028],
+    C=[x*d,-h,z*d],D=[x*.114-z*.028,.007,z*.114+x*.028];
+   shoulder.quad(A,B,C,D,j%2?navy:c,[x,.24,z]);
+   for(const p of [B,D])shoulder.rod(p,C,.004,.0018,silk,5);
+   gem(shoulder,x*.121,-.005,z*.121,.009,.018,j%2?silk:q,.01)
+  }
+  shoulder.mesh(arm,2);
+  const length=[.294,.227,.336][id];
+  for(let j=-1;j<=1;j++){
+   const rows=[];
+   for(let k=0;k<=10;k++){
+    const f=k/10,w=(.013+.006*cos(f*3))*min(1,4*f,4*(1-f));
+    rows.unshift([-length*f*(1-abs(j)*.15),w,w*.67,
+     i*(j*.019-.035*sin(f*pi)+.015*sin(f*tau+j)),.014*j-.057*sin(f*2),blend(hair,low,.16+.4*f+.18*j)])
+   }
+   g.lathe(0,0,0,rows,hair,8)
+  }
+  const y=-length*.66;
+  g.lathe(-i*.042,y,-.053,[[-.01,.031],[.01,.032]],silk,12);
+  for(let k=0;k<7;k++)g.ball(-i*.042,y-.011*k,-.085,.004,.006,.004,k%2?cream:silk,6,4);
+  gem(g,-i*.042,y-.091,-.085,.014,.029,silk,.012);
+  gem(g,-i*.042,y-.091,-.091,.01,.021,q,.01);
+  g.mesh(lock,2)
+ }
+}
+function actor(id){
+ const {cloth:c,lil:q}=team[id]||team[0],root=group(),bones=[],body=joint(root),spine=joint(body,0,1,0),head=joint(spine,0,.59,0),arms=[],legs=[],tails=[];
+ function joint(parent,x=0,y=0,z=0){
+  const b=new T.Bone();bones.push(b);parent.add(b);b.position.set(x,y,z);return b
+ }
+ function chain(base,step){
+  base.step=step;
+  base.mid=joint(base,0,-step,0);base.tip=joint(base.mid,0,-step,0)
+ }
+ asset('Tunic',body,id);
+ const mask=asset('Face',head,id);
+ mask.material=complexion(id);
+ const {focus:expression,voice,mood}=mask.material.uniforms;
+ for(let n of ['Hair','Crown'])asset(n,head,id);
+ for(let i of [-1,1]){
+  let leg=joint(body,.102*i,.866,0),shin=joint(leg,0,-.42,0),ankle=joint(shin,0,-.333,0);legs.push({i,leg,shin,ankle});
+  let arm=joint(spine,.222*i,.349,0),elbow=joint(arm,0,-.268,0);arms.push({i,arm,elbow});
+  let flap=joint(spine,.073*i,.33,.129);tails.push({i,flap});
+  for(let [n,p] of [['Thigh',leg],['Boot',shin],['Shoe',ankle],['Sleeve',arm],['Glove',elbow],['Mantle',flap]])asset(n,p,id).scale.x=i;
+  const length=[1,.7,1.07,.89,.61,.73,.53][id];
+  flap.children[0].scale.y=length;chain(flap,.365*length)
+ }
+ let tail=joint(head,0,.038,.209);
+ if(id===2){
+  for(let i of [-1,1]){
+   let braid=asset('Pony',tail,id);
+   braid.position.set(i*.169,.04,-.058);
+   braid.scale.set(.65,1.22,.74);
+   braid.rotation.z=i*.21
+  }
+ }else asset('Pony',tail,id).scale.y=[1,.61,1,.39,.62,.85,.34][id];
+
+ chain(tail,.204*[1,.61,1.22,.39,.62,.85,.34][id]);
+ const skin=bindOutfit(id,root,bones,legs,spine);
+ let wings=group(spine,0,.26,.245),w=new Geo();
+ for(let i of [-1,1])for(let j=0;j<9;j++){
+ let a=j*.134-.22;
+ let A=[i*.08,0,.03],B=[i*(.99-j*.058),.54-j*.087,.09],C=[i*1.65*cos(a),.44-1.56*sin(a),.04],D=[B[0]-.17*i,B[1]-.099,.071];
+ w.quad(A,B,C,D,j%2?c:navy,[0,1,0]);w.rod(B,C,.02,.004,silk);w.rod(D,C,.016,.001,q)
+ }
+ w.mesh(wings,2);wings.visible=false;
+ const locks=[];if(id<3)decorate(()=>{pins(head,id,c,q);regalia(head,arms,id,c,q,locks)});
+ return {locks,root,body,spine,skin,voice,expression,mood,arms,legs,head,tail,tails,wings}
+}
+function pose(model,t,walk,jump,fly,hit,climb,speed=null){
+ let {body,arms,legs,head,tail,tails,wings}=model;
+ const elapsed=t-model.lastPose,reset=!(elapsed>=0&&elapsed<.22);
+ const dt=reset?0:elapsed,blend=reset?1:1-Math.exp(-dt*17);
+ // Use distance after collision resolution. Town residents pass a gait weight.
+ const target=speed===null?walk:clamp(speed/5.36);
+ model.gait=mix(model.gait||0,target,blend);
+ walk=model.gait;
+ const phase=model.phase=((model.phase||0)+dt*(speed===null?9:min(17,speed*2.35)))%tau;
+ const stride=sin(phase)*walk,cast=sin(hit*pi);
+ model.expression.value=mix(model.expression.value,clamp(.45*walk+.94*cast),blend);
+ let low=0;
+ for(const foot of legs){
+  let rise=0;
+  if(speed!==null&&!jump){
+   const {position:p,rotation:r}=model.root,x=foot.i*.13,z=-foot.i*.34*stride;
+   rise=clamp(solid.floorAt(p.x+x*cos(r.y)+z*sin(r.y),p.z-x*sin(r.y)+z*cos(r.y),p.y)-p.y,-.14,.14)
+  }
+  foot.rise=mix(foot.rise||0,rise,blend);low=min(low,foot.rise)
+ }
+ const hip=.835+.005*sin(t*2.6)+low-walk*(.075+.022*sin(phase)**2)-cast*.038;
+ body.rotation.x=fly?-.64:climb?-.22:-walk*.16;
+ const backhand=model.combo===2,finish=model.combo===3;
+ const attackYaw=cast*(backhand?1.07:finish?-.55:-1.16);
+ body.rotation.y=.8*attackYaw;
+ model.spine.rotation.set(.022*sin(t*2.8)+.05*walk,.106*stride+.2*attackYaw,.033*stride+.014*sin(t*1.4));
+ body.position.set(0,hip-.866*cos(body.rotation.x),-.866*sin(body.rotation.x));
+ head.rotation.y=.093*sin(t*1.52)-.077*stride;
+ head.rotation.x=-body.rotation.x*.57-.58*model.spine.rotation.x;
+ head.rotation.z=-.52*model.spine.rotation.z;
+ // Angular springs, substepped for slow frames. Reset after off-screen time.
+ const yawNow=model.root.rotation.y+body.rotation.y;
+ const turn=yawNow-model.lastYaw;
+ const twist=dt?clamp(atan2(sin(turn),cos(turn))/dt,-9,9):0;
+ model.lastPose=t;model.lastYaw=yawNow;
+ function swing(part,x,z,k){
+  if(reset){part.vx=part.vz=0;part.rotation.set(x,0,z);return}
+  for(let left=dt;left>0;left-=1/90){
+   const h=min(left,1/90),drag=1.22*k;
+   part.vx+=h*((x-part.rotation.x)*k*k-drag*part.vx);
+   part.vz+=h*((z-part.rotation.z)*k*k-drag*part.vz);
+   part.rotation.x+=part.vx*h;part.rotation.z+=part.vz*h
+  }
+ }
+ const height=model.root.position.y;
+ const lift=dt?clamp((height-model.lastHeight)/dt*.034,-.26,.26):0;
+ model.lastHeight=height;
+ swing(tail,-lift-.14-walk*.53-(fly?.51:jump?.21:0)+.075*cos(t*3)+walk*.09*sin(t*18),
+  .128*sin(t*2)+.19*walk*cos(t*9)-.061*twist,12);
+ for(let {i,flap} of tails)swing(flap,-lift*.8-.12-walk*.61-.085*sin(t*3+i)-(fly?.55:jump?.25:0),
+  i*(.097+.058*cos(t*3+i)+walk*.083)-.039*twist,15)
+ // Progressively softer links carry changes of direction to the ends.
+ function follow(base,phase,flex){
+  const breeze=.069*sin(t*3.5+phase)+.085*walk*cos(t*10+phase);
+  swing(base.mid,clamp(-base.vx*.031+breeze-.055*walk,-.32,.24)*flex,
+   clamp(-base.vz*.047-.026*twist+breeze,-.28,.28)*flex,10);
+  swing(base.tip,clamp(-base.mid.vx*.047+.13*cos(t*3+phase),-.25,.24)*flex,
+   clamp(-base.mid.vz*.055+.75*breeze,-.26,.26)*flex,8)
+ }
+ for(const {lock,i} of model.locks){
+  swing(lock,.09+lift*.48+walk*.08+.04*sin(t*3+i)+cast*.14,
+   clamp(.047*i+.05*sin(t*2+i)+.024*twist,-.19,.19),17)
+ }
+ follow(tail,0,1);
+ for(const {flap,i} of tails)follow(flap,i,1.18);
+ // Solve thigh and shin lengths in the sagittal plane, keeping soles level in stance.
+ for(let {i,leg,shin,ankle,rise} of legs){
+  leg.rotation.z=i*.044;
+  if(jump){leg.rotation.x=.28+i*.39;shin.rotation.x=-.68;ankle.rotation.x=-.32;continue}
+  const swing=max(0,i*cos(phase))*walk;
+  const forward=i*.34*stride,down=hip-.092-rise-.178*swing;
+  const a=.42,b=.333,d=clamp(hypot(down,forward),a-b+.001,a+b-.0001);
+  shin.rotation.x=-Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
+  leg.rotation.x=atan2(forward,down)+Math.acos(clamp((d*d+a*a-b*b)/(2*a*d),-1,1))-body.rotation.x;
+  ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x-.24*swing
+ }
+ for(let {i,arm,elbow} of arms){
+  elbow.rotation.x=fly?.08:climb?.54:.16+.58*walk+.08*sin(t*2.6+i)+.38*cast;
+  arm.rotation.x=climb?pi*.78+.45*sin(phase)*i:-i*.76*stride-.41*elbow.rotation.x+cast*(finish?2.5:i===(backhand?-1:1)?2.27:-.31);
+  arm.rotation.z=i*((fly?1.47:jump?1:.18)+.043*sin(t*2.6)+cast*(finish?.83:.37));
+ }
+ wings.visible=fly;wings.rotation.x=.5;wings.scale.y=.81+.13*sin(t*5)
+}
+function spriteFriend(){
+ let g=new Geo(),r=group();
+ g.ball(0,0,0,.106,.127,.101,ivory);
+ g.ball(0,-.017,.046,.08,.074,.068,navy);
+ for(let i of [-1,1]){
+ gem(g,.03*i,-.009,.11,.011,.024,teal);
+ g.rod([.06*i,.05,0],[.234*i,.149,0],.051,.002,silk)
+ g.rod([.071*i,.015,0],[.212*i,.035,0],.037,.002,cream)
+ }
+ g.ring(0,.164,0,.104,.021,0xffce5c,24,1.2);gem(g,0,-.157,0,.039,.068,gold)
+ g.mesh(r,2);glow(r,0,0,0,.84,0xffbc54,.53);return r
+}

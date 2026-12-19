@@ -1,0 +1,102 @@
+"""Measure actual Web Audio output under Chromium's user gesture policy."""
+import os
+import sys
+from contextlib import nullcontext
+from playwright.sync_api import sync_playwright
+from test_player import open_game, temporary_player
+
+url = sys.argv[1]
+with (temporary_player() if url.startswith('https://') else nullcontext()) as credentials, sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=[
+        '--enable-unsafe-swiftshader','--use-angle=swiftshader','--autoplay-policy=user-gesture-required'])
+    page = browser.new_page(viewport={'width':800,'height':450})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.add_init_script("""
+        window.requestAnimationFrame=()=>0;
+        const connect=AudioNode.prototype.connect;
+        AudioNode.prototype.connect=function(target,...args){
+            if(target instanceof DelayNode){
+                window.scoreMeter=this.context.createAnalyser();
+                scoreMeter.fftSize=8192;
+                connect.call(this,scoreMeter);
+            }
+            if(target===this.context.destination){
+                if(!window.meter){
+                    window.meter=this.context.createAnalyser();
+                    meter.fftSize=8192;
+                    connect.call(meter,target);
+                }
+                return connect.call(this,meter,...args);
+            }
+            return connect.call(this,target,...args);
+        };
+        window.peak=(meter=window.meter)=>{
+            if(!meter)return 0;
+            const a=new Float32Array(meter.fftSize);
+            meter.getFloatTimeDomainData(a);
+            return Math.max(...a.map(Math.abs));
+        };
+    """)
+    def ready():
+        page.wait_for_function("!document.body.inert && typeof progress==='object'",polling=150,timeout=90000)
+    def measure(name, delay=110):
+        page.wait_for_timeout(delay)
+        value=page.evaluate('peak()')
+        print(name,round(value,5))
+        return value
+    if credentials:
+        page.goto(url, timeout=90000)
+        page.wait_for_function("!document.getElementById('loginForm').hidden",polling=150)
+        page.locator('#playerName').fill(credentials['player'],force=True)
+        page.locator('#playerPass').fill(credentials['password'],force=True)
+        page.locator('#enter').click(force=True)
+    else:
+        open_game(page,url,None)
+    ready()
+    if credentials:
+        assert measure('login') > .001
+    else:
+        page.keyboard.press('ArrowLeft')
+    ambience = measure('ambience', 2200)
+    assert .0001 < ambience < .1
+    page.keyboard.down('w')
+    page.evaluate('()=>{for(let i=0;i<25;i++)update(.025)}')
+    page.keyboard.up('w')
+    assert measure('walk') > ambience + .02
+    page.wait_for_timeout(300)
+    page.keyboard.press('Space')
+    assert measure('jump') > .05
+    def toggle():
+        page.evaluate("document.querySelector('[data-do=sound]').click()")
+    page.keyboard.press('Escape')
+    toggle()
+    assert measure('mute',400) < .00001
+    page.reload(timeout=90000)
+    ready()
+    page.keyboard.press('Escape')
+    assert measure('remember mute') == 0
+    toggle()
+    assert measure('unmute') > .001
+    page.reload(timeout=90000)
+    ready()
+    page.keyboard.press('w')
+    assert measure('returning player') > .001
+    def score_peak(label):
+        page.wait_for_timeout(950)
+        value=page.evaluate('peak(window.scoreMeter)')
+        print(label,round(value,6))
+        return value
+    page.evaluate("night.value=1")
+    assert score_peak('night') > .001
+    page.evaluate("mode='melody'")
+    assert score_peak('during puzzle') < .00001
+    page.evaluate("menu('help');document.querySelector('[data-do=score]').click()")
+    assert score_peak('score off') < .00001
+    assert measure('sound still on') > .001
+    page.evaluate("document.querySelector('[data-do=score]').click()")
+    assert score_peak('resume') > .001
+    page.evaluate("night.value=0")
+    assert score_peak('day') < .00001
+    assert not errors, errors
+    browser.close()

@@ -1,0 +1,64 @@
+/* CSS pixels are density-independent with the viewport set to device width. */
+body {font-size:14px}
+kbd, #help, #party div {display:none}
+#gate section {margin-block:auto}
+#gate input {user-select:text}
+#gate button {min-height:42px}
+nav {top:5px;right:12px;gap:3px}
+nav button {width:44px;height:44px;padding:9px}
+#radar {top:17px;left:19px;width:76px;height:76px}
+#objective {top:102px;max-width:36vw;padding:4px 17px 6px 33px;line-height:1.45}
+#objective span {left:10px;top:5px;width:19px}
+#objective strong {font-size:14px}
+#instruction, #distance {font-size:12px}
+#party {top:55px;right:15px;gap:4px}
+#party button {height:46px;min-width:46px;padding-right:3px}
+#party figure {height:40px;width:40px}
+#stick {display:block;pointer-events:auto;position:absolute;bottom:8vh;left:7vw;
+  width:106px;height:106px;border:2px solid #ffffff91;border-radius:50%;background:#14284152}
+#stick i {position:absolute;inset:32%;background:#fffdf5db;border-radius:50%;box-shadow:0 1px 8px #1235}
+#actions {right:16px;bottom:17px}
+#actions button, #actions #q, #actions #e {width:48px;height:48px;padding:9px}
+#actions #q {right:204px}
+#actions #e {right:143px}
+#actions #attack {right:65px;bottom:2px;width:62px;height:62px;padding:12px}
+#actions #run {right:0;bottom:7px}
+#actions #jump {right:21px;bottom:80px}
+#actions b {line-height:46px;font-size:16px}
+#vitals {width:min(175px,23vw);bottom:19px;font-size:11px;left:min(50%,calc(100% - 367px))}
+#life {height:9px}
+#life span {font-size:10px}
+#use, #trade {left:56%;top:calc(50% - 17px);font-size:14px;min-height:42px;max-width:27vw;padding:4px 24px 4px 14px}
+#trade {top:calc(50% + 29px)}
+#guide, #combat {font-size:13px}
+#guide {bottom:78px}
+#notice {top:13%;font-size:14px;max-width:58vw;text-align:center;white-space:normal}
+#panel {font-size:15px;line-height:1.6;padding:19px;width:min(520px,92vw);max-height:93vh}
+#panel h2 {font-size:19px;max-width:90%}
+#panel button {font-size:14px;padding:6px 14px;min-height:42px;min-width:44px;border-radius:24px}
+#panel .close {font-size:23px;top:5px;right:5px}
+#panel #saveStatus {font-size:12px;color:#9ff5dc}
+#panel #atlas {height:39vh}
+@media(max-height:355px) {
+  #party {gap:0;top:54px}
+  #party button {height:42px}
+  #party figure {height:36px;width:36px}
+  #actions #jump {right:72px;bottom:77px}
+  #stick {width:94px;height:94px}
+  #objective {top:86px}
+  #radar {width:62px;height:62px}
+}
+@media(max-width:625px) {
+  #actions #q {right:152px;bottom:62px}
+  #vitals {left:43%;width:25vw}
+  #guide {left:40%;bottom:57px}
+  #use, #trade {left:47%;top:35%}
+  #trade {top:calc(35% + 45px)}
+}
+@media(max-aspect-ratio:1/1) {
+  #vitals {bottom:160px;left:50%;width:175px}
+  #stick {left:4vw;bottom:4vh;width:88px;height:88px}
+  #guide {left:50%;bottom:192px}
+  #objective {max-width:62vw}
+  #notice {top:27%;max-width:85vw}
+}

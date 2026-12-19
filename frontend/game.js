@@ -451,33 +451,38 @@ function menu(id){
  let entry=lines[line];title=entry[0];body='<small>'+chapters[chapter]+'　'+(line+1)+' / '+lines.length+'</small><p>'+entry[1]+'</p>'+button('next',line===lines.length-1?'完成':'继续')
  }
  if(id==='help'){
- title='风岬纪行 · 操作指南';
- body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情，按 H 让精灵转身。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(typeof fengExit==='function'?button('exit','退出游戏'):'')+(account.player?button('logout','退出登录 · '+account.player):'')
+ title='旅行设置';
+ body=travelUI.settings(button)+
+ '<details class="guide"><summary>'+icon('keys')+'操作指南</summary><p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情，按 H 让精灵转身。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p></details>'+
+ '<details class="perf"><summary>'+icon('scene')+'运行状态</summary><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p></details><p id="saveStatus">'+progress.status+'</p>'+
+ '<div class="menuActions">'+button('photo','拍照 O')+button('close','继续旅行')+(typeof fengExit==='function'?button('exit','退出游戏'):'')+(account.player?button('logout','退出登录'):'')+'</div>'
  }
  if(id==='shop'||id==='challenge'||id==='challengePause'||id==='result'){
  ({title,body}=journeyMenu(id,button))
  }
  if(id==='bag'){
  title='旅行背包';
- body='<p>潮币　'+coins+'　　　宝箱　'+chests.filter(c=>c.taken).length+' / '+chests.length+'</p><p>'+team.map((a,i)=>a.name+'　'+hp[i]+' / '+hpMax[i]).join('<br>')+'</p><h2>晴果 × '+fruit+'</h2>为每名伙伴恢复 1200 点生命，可唤醒倒下的伙伴。<br>'+button('cards','星潮拾笺 · 抽卡')+button('eat','食用一枚')+button('close','返回')
+ body=travelUI.pack(button)
  }
  if(id==='quest'){
  title='旅行手记 · '+$('questName').textContent;
- body='<p>'+['潮音城失去了钟声。去山坡下找守钟人，问问昨夜发生了什么。','守钟人的弟弟还在海上。用不同的元素连续攻击，驱散吞噬钟声的精灵。','走到小铃旁，让旋律传到海面上。','船上的水手还在回应。躲开红圈，切换伙伴施放爆发。澜音的爆发能治疗全队。','海风已经抵达广场。去敲响金色的潮音钟，为归船指路。','船队平安归来。地图上的传送点已全部开启，褐色标记指向未开启的宝箱。'][stage]+'</p><p>'+tasks.slice(0,stage+1).map((a,i)=>(i===stage?'◆　':'✓　')+a).join('<br>')+'</p>'+button('map','查看地图')+button('close','继续旅行')
+ body='<p>'+['潮音城失去了钟声。去山坡下找守钟人，问问昨夜发生了什么。','守钟人的弟弟还在海上。用不同的元素连续攻击，驱散吞噬钟声的精灵。','走到小铃旁，让旋律传到海面上。','船上的水手还在回应。躲开红圈，切换伙伴施放爆发。澜音的爆发能治疗全队。','海风已经抵达广场。去敲响金色的潮音钟，为归船指路。','船队平安归来。地图上的传送点已全部开启，褐色标记指向未开启的宝箱。'][stage]+'</p>'+travelUI.journal()+button('map','查看地图')+button('close','继续旅行')
  }
  if(id==='quest'&&!inside&&stage===5)body=festivalJournal(button)+'<h3>逐风渡海</h3><p>从东坡前往晴川台，驱散岚翼鳐，穿过三道风环飞往东岸。完成可恢复全队生命和体力。刷新页面后从东坡重新开始。</p>'+button('coast',coast.guide()+' · 追踪')+body;
  if(id==='melody')({title,body}=melodyPanel(button));
- if(id==='quest'&&!inside)for(const n of [0,2,4])if(stage>n)body+=button('replay'+n,'▶　'+chapters[n]);
+ if(id==='quest'&&!inside)for(const n of [0,2,4])if(stage>n)body+=button('replay'+n,chapters[n]);
  if(id==='map'){
  title='风岬群岛';
- body='<canvas id="atlas" width="600" height="600" aria-label="风岬群岛地图"></canvas>';
- body+='<p>金色为目标，褐色为宝箱。'+(stage===5?'点地图标记开始追踪。':'完成主线后可自选目标。')+'</p>';
+ body='<div class="mapGrid"><canvas id="atlas" width="600" height="600" aria-label="风岬群岛地图"></canvas><div>';
+ body+=travelUI.mapLegend()+'<p>'+(stage===5?'点地图标记开始追踪。':'完成主线后可自选目标。')+'</p>';
  if(stage===5&&mapPin)body+='<p>正在追踪 · '+mapPin.name+'</p>'+button('auto','恢复自动指引');
  body+='<h3>立即传送</h3>'+waypoints.map(([n,x,z,s],i)=>stage>=s?button('go'+i,n):'').join('');
  if(stage===5)body+='<h3>步行追踪</h3>'+destinations().map(o=>button('pin-'+o.id,o.name)).join('')
+ body+='</div></div>'
  }
  $('dim').hidden=false;$('dim').className=['story','melody'].includes(id)?id:'';
  $('panel').innerHTML=(id==='story'?'':button('close','×').replace('<button','<button class="close"'))+'<h2>'+title+'</h2>'+body;
+ travelUI.decorate(id);
  $('panel').scrollTop=0;if(id==='map')mapDraw('atlas')
 }
 function interact(){

@@ -52,7 +52,10 @@ function fengPause() {
   const view = document.getElementById('view');
   const panel = document.getElementById('panel');
   function touchLabels(buttons) {
-    for (const button of buttons) button.textContent = button.textContent.replace(/ [GHOP]$/, '');
+    for (const button of buttons) {
+      const label = button.lastChild;
+      if (label?.nodeType === Node.TEXT_NODE) label.data = label.data.replace(/ [GHOP]$/, '');
+    }
   }
   touchLabels(document.querySelectorAll('[data-portrait]'));
   const hints = [
@@ -63,7 +66,7 @@ function fengPause() {
   ];
   new MutationObserver(() => {
     if (!panel.querySelector('#saveStatus')) return;
-    panel.querySelectorAll('p:not([id])').forEach((p, i) => {
+    panel.querySelectorAll('.guide p').forEach((p, i) => {
       if (i < hints.length) p.textContent = hints[i];
       else p.remove();
     });

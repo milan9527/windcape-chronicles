@@ -16,14 +16,14 @@ burst:'M16 0Q17 10 29 5Q21 14 32 18Q21 19 25 30Q16 22 7 30Q11 19 0 18Q11 14 3 5Q
 };
 const icon=k=>'<svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="'+art[k]+'"/></svg>';
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
-function portrait(id){
+function teamPortrait(id){
  let [h,l,s,eye]=[['#fff7dc','#fff','#cfac80','#16a89f'],['#ea5741','#ffaf65','#8c2335','#ff9529'],['#9a83e8','#e5caff','#4a3177','#8755d9']][id];
  let hair=['M12 61Q-1 28 26 13Q67 -7 72 53L62 48L58 26Q56 36 38 41L44 29Q33 42 21 46L27 33Z','M8 56Q1 18 26 14L19 7L44 11L59 4L55 14Q78 21 69 58L59 35L54 43L44 25L42 46L35 32L16 47L22 34Z','M10 58Q1 12 34 8Q72 3 71 52L62 44L57 33L57 40L44 39L40 25L38 40L21 40L23 31Z'][id];
  return '<svg viewBox="0 0 80 80"><path fill="'+s+'" d="M7 76Q-9 7 40 8Q85 0 78 76"/><path fill="'+team[id].color+'" d="M7 80Q36 55 73 80"/><path fill="#ffe1cd" d="M33 59H47V74H33Z"/><path fill="#ffe6d4" d="M14 37Q13 60 40 69Q66 60 66 37L45 17L17 20"/>'+
  [0,1].map(i=>'<g transform="translate('+(i?80:0)+' 0) scale('+(i?-1:1)+' 1)"><ellipse cx="28" cy="49" rx="7.5" ry="6" fill="white"/><ellipse cx="29" cy="49" rx="5" ry="6.5" fill="'+eye+'"/><ellipse cx="29" cy="47" rx="3.2" ry="4.6" fill="#302038"/><path fill="#361e35" d="M36 47Q29 41 21 48L17 41L22 43Q31 39 36 47"/><circle cx="27" cy="46" r="2" fill="white"/><path d="M15 39Q12 60 24 76L21 39" fill="'+h+'"/></g>').join('')+
  '<path d="M37 59Q40 61 43 59" stroke="#b96361" fill="none"/><path d="'+hair+'" fill="'+h+'" stroke="'+s+'" stroke-width=".9"/><path fill="'+l+'" d="M16 29Q23 13 42 15L33 18L39 20L26 21L29 23ZM53 17L63 22L65 30Z"/><path fill="#ffcd58" stroke="#fff6c5" d="M62 14L65 24L75 21L68 30L76 36L65 34L60 41L60 33L51 30L60 26Z"/><path fill="'+eye+'" d="M63 24L67 29L63 34L59 29Z"/></svg>'
 }
-$('party').innerHTML=team.map((a,i)=>'<button data-key="'+(i+1)+'" style="--c:'+a.color+'"><div>'+icon(a.mark)+a.name+'<u></u></div><figure>'+portrait(i)+'</figure><kbd>'+(i+1)+'</kbd></button>').join('');
+$('party').innerHTML=team.map((a,i)=>'<button data-key="'+(i+1)+'" style="--c:'+a.color+'"><div>'+icon(a.mark)+a.name+'<u></u></div><figure>'+teamPortrait(i)+'</figure><kbd>'+(i+1)+'</kbd></button>').join('');
 $('attack').innerHTML+='<kbd>J</kbd>';$('jump').innerHTML+='<kbd>空格</kbd>';$('run').innerHTML+='<kbd>Shift</kbd>';
 const chart=document.createElement('canvas');
 function survey(){
@@ -46,6 +46,14 @@ function survey(){
  }
 }
 const atlasScale=4.5,atlasCenter=-14;
+const atlasIcons={
+ player:['#05d9ca','M0 -1.3L.85 .9L0 .5L-.85 .9Z','位置'],
+ goal:['#ffb53a','M0 -1L1 0L0 1L-1 0ZM0 -.54L.54 0L0 .54L-.54 0Z','目标'],
+ waypoint:['#4fcaff','M0 -1.3L.8 0L0 1.2L-.8 0Z','传送'],
+ chest:['#916339','M-1 -.7H1V.7H-1ZM-1 0H1','宝箱'],
+ bell:['#9253ab','M0 -1.3L1 .7H-1Z','潮音钟'],
+ coast:['#248b91','M0 -1.3L1 0L0 1.3L-1 0Z','渡海']
+};
 function pickDestination(e){
  const canvas=e.target,r=canvas.getBoundingClientRect(),scale=canvas.width/r.width/atlasScale;
  const x=(e.clientX-r.left-r.width/2)*scale,z=(e.clientY-r.top-r.height/2)*scale+atlasCenter;
@@ -62,22 +70,22 @@ function mapDraw(id){
  if(!full&&trial){
   u=challenger.home.x;v=challenger.home.z;s=(w-13)/tideRadius;
   drawTideMap(ctx,w,s,challenger);
-  marker(challenger.p.x,challenger.p.z,'#be76df','M0 -1.3L1 0L0 1.3L-1 0Z',15);
-  marker(P.x,P.z,'#05d9ca','M0 -1.3L.85 .9L0 .5L-.85 .9Z',18,-yaw);
+  marker(challenger.p.x,challenger.p.z,['#be76df',atlasIcons.coast[1]],15);
+  marker(P.x,P.z,atlasIcons.player,18,-yaw);
   ctx.restore();return
  }
  ctx.fillStyle='#3289ad';ctx.fillRect(-w,-w,w*2,w*2);ctx.drawImage(chart,(-64-u)*s,(-90-v)*s,128*s,160*s);
- function marker(x,z,c,shape,r,angle=0,edge=false){
+ function marker(x,z,[c,shape],r,angle=0,edge=false){
  x=(x-u)*s;z=(z-v)*s;
  let k=edge?min(1,128/hypot(x,z)):1;ctx.save();ctx.translate(x*k,z*k);ctx.rotate(angle);ctx.scale(r,r);ctx.fillStyle=c;ctx.lineWidth=.22;ctx.strokeStyle='#fffbeb';ctx.shadowColor='#213247';ctx.shadowBlur=5;
  let p=new Path2D(shape);ctx.fill(p);ctx.stroke(p);ctx.restore()
  }
- if(full&&stage===5)marker(bell.x,bell.z,'#9253ab','M0 -1.3L1 .7H-1Z',11);
- for(let [,x,z] of waypoints)marker(x,z,'#4fcaff','M0 -1.3L.8 0L0 1.2L-.8 0Z',10);
- for(let c of chests)if(!c.taken)marker(c.x,c.z,'#916339','M-1 -.7H1V.7H-1ZM-1 0H1',10);
- if(stage===5){const p=coast.destination().point;marker(p.x,p.z,'#248b91','M0 -1.3L1 0L0 1.3L-1 0Z',10)}
- let o=goal();if(o)marker(o.x,o.z,'#ffb53a','M0 -1L1 0L0 1L-1 0ZM0 -.54L.54 0L0 .54L-.54 0Z',16,0,!full);
- marker((streetReturn||P).x,(streetReturn||P).z,'#05d9ca','M0 -1.3L.85 .9L0 .5L-.85 .9Z',18,-yaw);
+ if(full&&stage===5)marker(bell.x,bell.z,atlasIcons.bell,11);
+ for(let [,x,z] of waypoints)marker(x,z,atlasIcons.waypoint,10);
+ for(let c of chests)if(!c.taken)marker(c.x,c.z,atlasIcons.chest,10);
+ if(stage===5){const p=coast.destination().point;marker(p.x,p.z,atlasIcons.coast,10)}
+ let o=goal();if(o)marker(o.x,o.z,atlasIcons.goal,16,0,!full);
+ marker((streetReturn||P).x,(streetReturn||P).z,atlasIcons.player,18,-yaw);
  if(full){ctx.font='bold 19px sans-serif';ctx.textAlign='center';ctx.fillStyle='white';ctx.shadowColor='#182438';ctx.shadowBlur=5;
  for(let [x,z,n] of [[0,-60,'潮音城'],[-32,-19,'鸣风崖'],[30,4,'晴川台'],[0,33,'落花坡']])ctx.fillText(n,x*s,(z-v)*s)}
  ctx.restore()

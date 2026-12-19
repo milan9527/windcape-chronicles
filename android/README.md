@@ -1,9 +1,9 @@
-# 风岬纪行 Android 1.13.0
+# 风岬纪行 Android 1.14.0
 
 ## 安装和操作
 
 1. 使用 Android 8.0 或更高版本，设备需支持 OpenGL ES 3.0 和 WebGL 2。建议先更新 Android System WebView 和 Chrome。
-2. 在手机上[下载并打开 Android 1.13.0](https://d308ykj7g6xysi.cloudfront.net/downloads/Fengjia-1.13.0.apk)。已安装官方旧版的玩家可直接覆盖安装，无需卸载。若系统提示，允许当前文件管理器安装此软件包，装好后可撤回该权限。
+2. 在手机上[下载并打开 Android 1.14.0](https://d308ykj7g6xysi.cloudfront.net/downloads/Fengjia-1.14.0.apk)。已安装官方旧版的玩家可直接覆盖安装，无需卸载。若系统提示，允许当前文件管理器安装此软件包，装好后可撤回该权限。
 3. 用管理员已开通的游戏账号联网登录。网页版与 Android 版使用相同的 AWS 存档。换设备前请在设置中确认进度已保存，避免同时游玩同一账号。
 4. 横屏游玩。左手摇杆移动，右手拖动空白区域转向，双指开合调整视距。点击头像切换角色，点右下角按钮攻击、使用技能、疾跑或跳跃。靠近互动对象后点画面上的提示。
 5. 按系统返回键可关闭当前菜单。在主场景按返回键或在设置里选择「退出游戏」，确认后会保存进度并关闭应用，保留登录状态。切换账号请用「退出登录」。右上角齿轮可切换音效和画质。「流畅」和「自动」都会按近期帧率和帧间隔调整分辨率。默认使用「流畅」，「精细」开启全部画面效果。敌人出招时，在金圈快要碰到红圈时轻点疾跑，可触发完美闪避并刷新元素技。安卓音量键控制媒体音量。
@@ -23,6 +23,6 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 bash android/build.sh
 ```
 
-默认文件名取自 AndroidManifest.xml 的 versionName，本版输出为 `android/out/Fengjia-1.13.0.apk`。脚本合并 frontend 和 android/mobile，在临时目录编译、对齐并签名，最后打印验签结果和 SHA-256。支持用 ANDROID_JAR、BUILD_TOOLS 和 ANDROID_RUNNER 指定平台文件、工具目录和本地二进制执行器。
+默认文件名取自 AndroidManifest.xml 的 versionName，本版输出为 `android/out/Fengjia-1.14.0.apk`。脚本合并 frontend 和 android/mobile，在临时目录编译、对齐并签名，最后打印验签结果和 SHA-256。支持用 ANDROID_JAR、BUILD_TOOLS 和 ANDROID_RUNNER 指定平台文件、工具目录和本地二进制执行器。
 
 首次构建会在 `~/.local/share/fengjia-android` 创建私有签名文件 release.p12 和 pass，也可通过 FENGJIA_KEYS 指定目录。请单独安全备份并限制访问权限。源码包不含签名密钥。覆盖安装需使用原签名密钥，发新版时请递增 AndroidManifest.xml 的 versionCode 并更新 versionName、官网下载链接与二维码。使用新密钥自行编译的版本无法直接覆盖已发布的安装包。

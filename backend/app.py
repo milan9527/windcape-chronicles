@@ -1,3 +1,4 @@
+from functools import wraps
 import hashlib
 import hmac
 import json
@@ -209,11 +210,103 @@ def migrate():
     return {"ok": True}
 
 
+def player_write(handler):
+    # Saves and card draws share one account item but have independent revisions.
+    # Re-read after a competing write, including session and revision checks.
+    @wraps(handler)
+    def write():
+        for _ in range(3):
+            user = current()
+            if not user:
+                abort(401)
+            result = handler(user)
+            if request.method in ("GET", "HEAD"):
+                return result
+            try:
+                db.put_item(**replacement(user))
+                return result
+            except db.exceptions.ConditionalCheckFailedException:
+                continue
+        abort(409)
+    return write
+
+
+# Permanent card IDs, ordered from blue through violet to gold.
+CARD_POOLS = ((0, 1, 2, 3), (4, 5, 6), (7, 8))
+DAILY_DRAWS = 10
+
+
+def draw_card(book, now):
+    roll = secrets.randbelow(100)
+    if book["gold"] >= 29 or roll < 5:
+        tier = 2
+    elif book["violet"] >= 9 or roll < 25:
+        tier = 1
+    else:
+        tier = 0
+    book["gold"] = 0 if tier == 2 else book["gold"] + 1
+    book["violet"] = 0 if tier else book["violet"] + 1
+    card = secrets.choice(CARD_POOLS[tier])
+    new = book["counts"][card] == 0
+    book["counts"][card] += 1
+    if book["daily"]:
+        book["daily"] -= 1
+    else:
+        book["extra"] -= 1
+    if not new:
+        book["shards"] += 1
+        if book["shards"] == 5:
+            book["shards"] = 0
+            book["extra"] += 1
+    entry = {"id": card, "new": new, "at": now}
+    book["history"].insert(0, entry)
+    del book["history"][30:]
+    return entry
+
+
+@app.route("/api/cards", methods=["GET", "POST"])
+@player_write
+def cards(user):
+    now = int(time.time())
+    day = now // 86400
+    book = json.loads(user["cards"]["S"]) if "cards" in user else {
+        "revision": 0, "counts": [0] * sum(map(len, CARD_POOLS)), "equipped": None,
+        "violet": 0, "gold": 0, "history": [], "extra": 0, "shards": 0,
+    }
+    if book.get("day") != day:
+        book.update(day=day, daily=DAILY_DRAWS)
+    if request.method in ("GET", "HEAD"):
+        return {"book": book}
+    body = request.get_json()
+    if (type(body) is not dict or not in_range(body.get("revision"), 2**53 - 2)
+            or not in_range(body.get("day"), 2**31)):
+        abort(400)
+    if body["revision"] != book["revision"] or body["day"] != day:
+        abort(409)
+    results = []
+    if set(body) == {"revision", "day", "draw"}:
+        n = body["draw"]
+        if type(n) is not int or n not in (1, 10):
+            abort(400)
+        if n > book["daily"] + book["extra"]:
+            abort(422)
+        results = [draw_card(book, now) for _ in range(n)]
+    elif set(body) == {"revision", "day", "equip"}:
+        card = body["equip"]
+        if card is not None and (not in_range(card, len(book["counts"]) - 1)
+                                 or not book["counts"][card]):
+            abort(400)
+        book["equipped"] = card
+    else:
+        abort(400)
+    book["revision"] += 1
+    user["cards"] = {"S": json.dumps(book, separators=(",", ":"))}
+    return {"book": book, "results": results}
+
+
 @app.route("/api/save", methods=["GET", "PUT"])
-def save():
-    user = current()
-    if not user:
-        abort(401)
+@player_write
+def save(user):
     revision = int(user.get("revision", {"N": "0"})["N"])
     if request.method != "PUT":
         state = json.loads(user["data"]["S"]) if revision else None
@@ -232,5 +325,4 @@ def save():
             state["festival"] = previous["festival"]
     user["revision"] = {"N": str(revision + 1)}
     user["data"] = {"S": json.dumps(body["state"], allow_nan=False)}
-    commit(user)
     return {"revision": revision + 1}

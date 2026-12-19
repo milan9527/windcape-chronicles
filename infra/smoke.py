@@ -1,4 +1,5 @@
 """Run against a deployed site. Use disposable QA accounts."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import hashlib
 import re
@@ -62,7 +63,21 @@ with temporary_player() as first, temporary_player() as second, temporary_player
     check(save, 400, a, {"revision": 0, "state": dict(state, idx=9)})
     check(save, 400, a, {"revision": 0, "state": dict(state, festival=1)})
     body = {"revision": 0, "state": state}
-    assert check(save, 200, a, body) == {"revision": 1}
+    cards = site + "api/cards"
+    check(cards, 401)
+    book = check(cards, 200, a)["book"]
+    draw = dict(day=book["day"], revision=0, draw=10)
+    with ThreadPoolExecutor(max_workers=2) as tasks:
+        saving = tasks.submit(check, save, 200, a, body)
+        result = check(cards, 200, a, draw)
+        assert saving.result() == {"revision": 1}
+    collection = result["book"]
+    assert sum(collection["counts"]) == 10 and collection["daily"] == 0
+    assert result["results"][::-1] == collection["history"]
+    assert any(entry["id"] >= 4 for entry in result["results"])
+    check(cards, 409, a, draw)
+    check(cards, 422, a, dict(draw, revision=1))
+    assert check(cards, 200, b)["book"] == book
     check(save, 409, a, body)
     assert check(save, 200, a) == {"revision": 1, "state": state}
     body["revision"] = 1
@@ -107,6 +122,7 @@ with temporary_player() as first, temporary_player() as second, temporary_player
     check(login, 401, body=first)
     new = check(login, 200, body=updated)
     assert check(save, 200, new)["state"] == state
+    assert check(cards, 200, new)["book"] == collection
     manage("disable", first["player"])
     check(save, 401, new)
     check(login, 401, body=updated)

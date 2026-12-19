@@ -31,6 +31,9 @@ def simulate_session(page):
     def api(route):
         if route.request.url.endswith('/session'):
             return route.fulfill(json=dict(session='fake', player='local', until=int(time.time())+3600))
+        if route.request.url.endswith('/cards') and route.request.method == 'GET':
+            return route.fulfill(json={'book': dict(day=int(time.time()) // 86400, daily=10,
+                extra=0, shards=0, counts=[0]*9, equipped=None, history=[], revision=0, gold=0, violet=0)})
         if route.request.method == 'PUT':
             value = route.request.post_data_json
             if value['revision'] != state['revision']:

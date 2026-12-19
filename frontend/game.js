@@ -439,6 +439,7 @@ function closeMenu(){stopDemo();endShot();mode='';$('dim').hidden=true;resetKeys
 function menu(id){
  if(trial)id='challengePause';
  mode=id;resetKeys();
+ if(id==='cards')return starCards.open();
  let title='',body='',button=(a,b)=>'<button data-do="'+a+'">'+b+'</button>';
  if(id==='story'){
  const chapter=replay??stage,lines=conversations[chapter];
@@ -448,14 +449,14 @@ function menu(id){
  }
  if(id==='help'){
  title='风岬纪行 · 操作指南';
- body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(account.player?button('logout','退出登录 · '+account.player):'')
+ body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(account.player?button('logout','退出登录 · '+account.player):'')
  }
  if(id==='shop'||id==='challenge'||id==='challengePause'||id==='result'){
  ({title,body}=journeyMenu(id,button))
  }
  if(id==='bag'){
  title='旅行背包';
- body='<p>潮币　'+coins+'　　　宝箱　'+chests.filter(c=>c.taken).length+' / '+chests.length+'</p><p>'+team.map((a,i)=>a.name+'　'+hp[i]+' / '+hpMax[i]).join('<br>')+'</p><h2>晴果 × '+fruit+'</h2>为每名伙伴恢复 1200 点生命，可唤醒倒下的伙伴。<br>'+button('eat','食用一枚')+button('close','返回')
+ body='<p>潮币　'+coins+'　　　宝箱　'+chests.filter(c=>c.taken).length+' / '+chests.length+'</p><p>'+team.map((a,i)=>a.name+'　'+hp[i]+' / '+hpMax[i]).join('<br>')+'</p><h2>晴果 × '+fruit+'</h2>为每名伙伴恢复 1200 点生命，可唤醒倒下的伙伴。<br>'+button('cards','星潮拾笺 · 抽卡')+button('eat','食用一枚')+button('close','返回')
  }
  if(id==='quest'){
  title='旅行手记 · '+$('questName').textContent;
@@ -493,6 +494,7 @@ function interact(){
 $('dim').onclick=e=>{
  let k=e.target.closest('button')?.dataset.do;
  if(mode==='story'){line++;menu('story');return}
+ if(mode==='cards'&&k&&k!=='close')return starCards.action(k);
  if(e.target===$('dim')||k==='close')closeMenu();
  else if(k?.startsWith('replay')&&mode==='quest'&&!inside&&stage>Number(k.slice(6))){
   replay=Number(k.slice(6));line=0;menu('story')
@@ -534,6 +536,7 @@ $('dim').onclick=e=>{
  }
  else if(k==='score'){gameAudio.toggleScore();menu('help')}
  else if(k==='sound'){gameAudio.toggle();menu('help');tone(7)}
+ else if(k==='cards')menu('cards');
  else if(k==='eat'){
  if(!fruit)return notify('没有晴果了，去寻找宝箱吧');
  if(hp.every((h,i)=>hpMax[i]===h))return notify('伙伴们的生命已满');
@@ -559,7 +562,7 @@ function press(k){
  else if(k==='escape')closeMenu();
  return
  }
- let page={m:'map',b:'bag',l:'quest',escape:'help'}[k];
+ let page={m:'map',b:'bag',v:'cards',l:'quest',escape:'help'}[k];
  if(mode){if(k==='escape'||mode===page)closeMenu();else if(page)menu(page);return}
  if(page)return menu(page);
  if(k==='o')return enterPhoto();

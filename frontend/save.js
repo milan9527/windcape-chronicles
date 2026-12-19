@@ -186,4 +186,4 @@ const progress = (() => {
   return {load, save, logout, get status() {return status;}};
 })();
 
-progress.load().then(ok => { if (ok) { gameAudio.enter(); frame(performance.now()); } });
+progress.load().then(ok => { if (ok) { starCards.load(); gameAudio.enter(); frame(performance.now()); } });

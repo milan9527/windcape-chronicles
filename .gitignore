@@ -20,5 +20,5 @@ android/out/
 
 # Keep the release and QR code linked by the web login page.
 frontend/downloads/*
-!frontend/downloads/Fengjia-1.11.0.apk
-!frontend/downloads/Fengjia-1.11.0.png
+!frontend/downloads/Fengjia-1.12.0.apk
+!frontend/downloads/Fengjia-1.12.0.png

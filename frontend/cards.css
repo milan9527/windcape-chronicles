@@ -82,3 +82,13 @@ nav [data-menu=cards]{color:#ffe294}
   .starGrid{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(112px,1fr);height:auto}
   .starRow{font-size:11px}
 }
+
+@media(prefers-reduced-motion:no-preference){
+  .reveal .postcard::after{
+    content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(115deg,transparent 28%,#fff6 46%,#fffa 50%,transparent 66%) 150% center/350% 100% no-repeat;
+    animation:cardGleam .65s ease-out calc(.22s + 75ms * var(--order)) both;
+  }
+  .reveal .quality2::after{box-shadow:inset 0 0 24px #ffe493,0 0 18px #ffc477}
+  @keyframes cardGleam{from{background-position:120% center;opacity:0}40%{opacity:1}to{background-position:-20% center;opacity:0}}
+}

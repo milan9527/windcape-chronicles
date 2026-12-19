@@ -23,7 +23,7 @@ if [[ ! -e "$keys/release.p12" && ! -e "$keys/pass" ]]; then
     )
 fi
 mkdir -p "$tmp/assets/lib" "$tmp/classes"
-cp ../frontend/*.{js,css,jpg} mobile/*.{js,css} "$tmp/assets/"
+cp ../frontend/*.{js,css,jpg,webp} mobile/*.{js,css} "$tmp/assets/"
 cp ../frontend/lib/{three.min.js,LICENSE} "$tmp/assets/lib/"
 sed -e '/<!-- web-download -->/,/<!-- end-web-download -->/d' \
     -e 's|href="style.css">|href="style.css"><link rel="stylesheet" href="mobile.css">|' \

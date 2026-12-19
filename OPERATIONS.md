@@ -54,7 +54,7 @@ aws cloudformation describe-stacks --stack-name fengjia-edge \
 
 ## Blender 资产和渲染
 
-用 Blender 4.3.2 打开 `art/Windcape.blend`，按 F12 可用 Cycles 渲染角色。城门和花店在大纲视图里分别叫 Gate 和 House，选中物体后可用小键盘句点聚焦。工程包含角色和这两种建筑，其他地形、天空和植被由浏览器绘制。三名队员共用基础模型，配色、发饰组合与动作在浏览器中设置。浏览器用 WebGL 实时渲染，光照与 Cycles 会有差异。
+用 Blender 4.3.2 打开 `art/Windcape.blend`，按 F12 可用 Cycles 渲染角色。城门和花店在大纲视图里分别叫 Gate 和 House，选中物体后可用小键盘句点聚焦。工程包含角色和这两种建筑，其他地形、天空和植被由浏览器绘制。仓库里的 Blender 工程保留之前的基础模型。使用下方命令重新生成工程可同步靴筒分件。角色专属服饰和动作在浏览器中组装，Blender 预览只展示基础造型。浏览器用 WebGL 实时渲染，光照与 Cycles 会有差异。
 
 在项目根目录执行以下命令可重新生成模型和效果图。只在修改 `art/face.svg` 后才需要第一行，依赖 Python、CairoSVG 和系统 Cairo 库。
 
@@ -65,6 +65,8 @@ blender -b art/Windcape.blend --python-exit-code 1 -P art/architecture.py
 ```
 
 构建脚本会覆盖 `art/Windcape.blend` 和 `frontend/models.js`，手工改模请先另存工程。模型由 `art/build.py`、`art/city.py` 和 `art/glider.py` 生成。脚本直接导出网格数据，不读取另存的工程。去掉第二行末尾的 `-- --render` 可跳过角色渲染。发布时只需要上传 `frontend/`。
+
+改动基础网格、`frontend/actors.js`、`frontend/wardrobe.js` 或角色材质后，在项目根目录用装有 Pillow、Playwright 和 Chromium 的 Python 环境执行 `python3 art/portraits.py`。可用 `CHROMIUM_PATH` 指定浏览器。将生成的头像和四面图与角色代码一并发布，再重新打包 Android。
 
 ### 钟楼广场商铺
 

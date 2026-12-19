@@ -439,7 +439,7 @@ function resetKeys(){
  joyX=joyY=0;$('stick').firstChild.style.transform='';drag=null;stickId=null
 }
 function closeMenu(){stopDemo();endShot();mode='';$('dim').hidden=true;resetKeys()}
-function menu(id){
+function menu(id,hero=idx){
  if(trial)id='challengePause';
  mode=id;resetKeys();
  if(id==='cards')return starCards.open();
@@ -453,13 +453,14 @@ function menu(id){
  if(id==='help'){
  title='旅行设置';
  body=travelUI.settings(button)+
- '<details class="guide"><summary>'+icon('keys')+'操作指南</summary><p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情，按 H 让精灵转身。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p></details>'+
+ '<details class="guide"><summary>'+icon('keys')+'操作指南</summary><p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情，按 H 让精灵转身。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　C 角色　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p></details>'+
  '<details class="perf"><summary>'+icon('scene')+'运行状态</summary><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p></details><p id="saveStatus">'+progress.status+'</p>'+
  '<div class="menuActions">'+button('photo','拍照 O')+button('close','继续旅行')+(typeof fengExit==='function'?button('exit','退出游戏'):'')+(account.player?button('logout','退出登录'):'')+'</div>'
  }
  if(id==='shop'||id==='challenge'||id==='challengePause'||id==='result'){
  ({title,body}=journeyMenu(id,button))
  }
+ if(id==='gallery'){title='同行旅伴';body=travelUI.gallery(button,hero)}
  if(id==='bag'){
  title='旅行背包';
  body=travelUI.pack(button)
@@ -545,7 +546,10 @@ $('dim').onclick=e=>{
  }
  else if(k==='score'){gameAudio.toggleScore();menu('help')}
  else if(k==='sound'){gameAudio.toggle();menu('help');tone(7)}
- else if(k==='cards')menu('cards');
+ else if(k==='gallery'||k==='bag'||k==='cards')menu(k);
+ else if(k?.startsWith('hero-'))menu('gallery',Number(k.slice(5)));
+ else if(k==='rotate')travelUI.rotate();
+ else if(k==='album'){mode='cards';starCards.open('album')}
  else if(k==='eat'){
  if(!fruit)return notify('没有晴果了，去寻找宝箱吧');
  if(hp.every((h,i)=>hpMax[i]===h))return notify('伙伴们的生命已满');
@@ -571,7 +575,7 @@ function press(k){
  else if(k==='escape')closeMenu();
  return
  }
- let page={m:'map',b:'bag',v:'cards',l:'quest',escape:'help'}[k];
+ let page={c:'gallery',m:'map',b:'bag',v:'cards',l:'quest',escape:'help'}[k];
  if(mode){if(k==='escape'||mode===page)closeMenu();else if(page)menu(page);return}
  if(page)return menu(page);
  if(k==='o')return enterPhoto();

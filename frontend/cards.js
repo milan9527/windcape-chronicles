@@ -116,7 +116,7 @@ const starCards = (() => {
         if (mode==='cards') music(...(results.some(e=>tier(e.id)===2) ? [0,4,7,12,16,19] : [2,7,11,14]));
       } else if (change) {
         if (mode==='cards') music(5,12);
-      } else tab = tab==='history' ? 'history' : 'pool';
+      } else if(!['history','album'].includes(tab)) tab='pool';
     } catch (e) {
       if (e.message === '401') return location.reload();
       error = e.message==='409' ? '日期或图鉴已更新，请同步后查看记录。' :
@@ -124,14 +124,19 @@ const starCards = (() => {
       tab = 'history';
     } finally {
       pending = false;
+      if(mode==='gallery') $('panel').querySelector('[data-do=album]').innerHTML=equipped();
       paint();
     }
   }
-  function open() {
+  function equipped(){
+    const id=book?.equipped;
+    return '全队徽章 · '+(!book?(error?'同步失败':'同步中'):id==null?'未佩戴':scene(id)+catalog[id][0]);
+  }
+  function open(start='pool') {
     $('dim').className = 'cards';
     $('dim').hidden = false;
+    tab = error ? 'history' : start;
     if (pending) return paint();
-    tab = error ? 'history' : 'pool';
     load();
   }
   function action(k) {
@@ -145,5 +150,5 @@ const starCards = (() => {
     } else tab = k;
     paint();
   }
-  return {open,load,action};
+  return {open,load,action,equipped};
 })();

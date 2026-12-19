@@ -58,7 +58,7 @@ function regalia(head,arms,id,c,q,locks){
    for(const p of [B,D])shoulder.rod(p,C,.004,.0018,silk,5);
    gem(shoulder,x*.121,-.005,z*.121,.009,.018,j%2?silk:q,.01)
   }
-  shoulder.mesh(arm,2);
+  if(id===0)shoulder.mesh(arm,2);
   // Suspend a fine linked pendant from each pin. The baked sculpt supplies the hair.
   const length=[.217,.161,.245][id];
   let prev=[i*.031,.009,-.033];
@@ -89,14 +89,16 @@ function actor(id){
  const mask=asset('Face',head,id);
  mask.material=complexion(id);
  const {focus:expression,voice,mood}=mask.material.uniforms;
- for(let n of ['Hair','Crown'])asset(n,head,id);
+ asset('Hair',head,id);
+ if(id===0)asset('Crown',head,id);
  for(let i of [-1,1]){
   let leg=joint(body,.102*i,.866,0),shin=joint(leg,0,-.42,0),ankle=joint(shin,0,-.333,0);legs.push({i,leg,shin,ankle});
   let arm=joint(spine,.222*i,.349,0),elbow=joint(arm,0,-.268,0);arms.push({i,arm,elbow});
   let flap=joint(spine,.073*i,.33,.129);tails.push({i,flap});
-  for(let [n,p] of [['Thigh',leg],['Boot',shin],['Shoe',ankle],['Sleeve',arm],['Glove',elbow],['Mantle',flap]])asset(n,p,id).scale.x=i;
+  for(let [n,p] of [['Thigh',leg],['Boot',shin],['Shoe',ankle],['Sleeve',arm],['Glove',elbow]])asset(n,p,id).scale.x=i;
   const length=[1,.7,1.07,.89,.61,.73,.53][id];
-  flap.children[0].scale.y=length;chain(flap,.365*length)
+  if(id!==1)asset('Mantle',flap,id).scale.set(i,length,1);
+  chain(flap,.365*length)
  }
  let tail=joint(head,0,.038,.209);
  if(id===2){
@@ -106,15 +108,16 @@ function actor(id){
    braid.scale.set(.65,1.22,.74);
    braid.rotation.z=i*.21
   }
- }else asset('Pony',tail,id).scale.y=[1,.61,1,.39,.62,.85,.34][id];
+ }else if(id!==1)asset('Pony',tail,id).scale.y=[.77,.61,1,.39,.62,.85,.34][id];
 
- chain(tail,.204*[1,.61,1.22,.39,.62,.85,.34][id]);
+ chain(tail,.204*[.77,.94,1.22,.39,.62,.85,.34][id]);
+ if(!outfits.has(id))decorate(()=>wardrobe(id,head,spine,body,arms,legs,tails,tail));
  const skin=bindOutfit(id,root,bones,legs,spine);
  const wings=group(spine,0,.26,.245);
  wings.visible=false;
  wings.dye=id;
  const locks=[];if(id<3)decorate(()=>{pins(head,id,c,q);regalia(head,arms,id,c,q,locks)});
- return {locks,root,body,spine,skin,voice,expression,mood,arms,legs,head,tail,tails,wings}
+ return {id,locks,root,body,spine,skin,voice,expression,mood,arms,legs,head,tail,tails,wings}
 }
 // Fold at the shoulder first, then extend the primaries around the compass.
 // Instantiate only for a flying character. Both sides share the dyed buffers.
@@ -257,5 +260,13 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   elbow.rotation.x=mix(climb?.54:.16+.58*walk+.08*sin(t*2.6+i)+.38*cast,.08,glide);
   arm.rotation.x=climb?pi*.78+.45*sin(phase)*i:-i*.76*stride-.41*elbow.rotation.x+cast*(finish?2.5:i===(backhand?-1:1)?2.27:-.31);
   arm.rotation.z=i*(mix(.18+.82*model.airWeight+.26*model.landing,1.39+.12*i*model.bank,glide)+.043*sin(t*2.6)+cast*(finish?.83:.37));
+  const idle=climb?0:(1-walk)*(1-model.airWeight)*(1-cast);
+  if(model.id===0)arm.rotation.z+=i*idle*(.082+.043*sin(t*1.7));
+  if(model.id===1&&i===1){
+   arm.rotation.z+=idle*.33;arm.rotation.x-=idle*.39;elbow.rotation.x+=idle*1.07;
+  }
+  if(model.id===2&&i===-1){
+   arm.rotation.z-=idle*.18;elbow.rotation.x+=idle*(.72+.11*sin(t*2));
+  }
  }
 }

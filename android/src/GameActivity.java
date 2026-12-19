@@ -177,13 +177,14 @@ public final class GameActivity extends Activity {
             if ("https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority()) && path != null) {
                 if (!request.isForMainFrame() && path.matches("/api/[a-z]+")) return null;
                 if ("GET".equals(request.getMethod()) &&
-                        path.matches("/(index[.]html|coast[.]jpg|(lib/)?[a-zA-Z0-9.-]+[.](js|css))")) {
+                        path.matches("/(index[.]html|coast[.]jpg|(wind|bolt|fire)-(face|[0-3])[.]webp|(lib/)?[a-zA-Z0-9.-]+[.](js|css))")) {
                     String mime = path.endsWith(".html") ? "text/html" :
                             path.endsWith(".css") ? "text/css" :
+                            path.endsWith(".webp") ? "image/webp" :
                             path.endsWith(".jpg") ? "image/jpeg" : "application/javascript";
                     try {
                         InputStream data = assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
-                        return new WebResourceResponse(mime, path.endsWith(".jpg") ? null : "UTF-8",
+                        return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "UTF-8",
                                 200, "OK", Collections.singletonMap("Cache-Control","no-store"), data);
                     } catch (IOException missing) {
                         // Never fall back to unversioned remote scripts.

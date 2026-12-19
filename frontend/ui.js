@@ -17,11 +17,7 @@ burst:'M16 0Q17 10 29 5Q21 14 32 18Q21 19 25 30Q16 22 7 30Q11 19 0 18Q11 14 3 5Q
 const icon=k=>'<svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="'+art[k]+'"/></svg>';
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 function teamPortrait(id){
- let [h,l,s,eye]=[['#fff7dc','#fff','#cfac80','#16a89f'],['#ea5741','#ffaf65','#8c2335','#ff9529'],['#9a83e8','#e5caff','#4a3177','#8755d9']][id];
- let hair=['M12 61Q-1 28 26 13Q67 -7 72 53L62 48L58 26Q56 36 38 41L44 29Q33 42 21 46L27 33Z','M8 56Q1 18 26 14L19 7L44 11L59 4L55 14Q78 21 69 58L59 35L54 43L44 25L42 46L35 32L16 47L22 34Z','M10 58Q1 12 34 8Q72 3 71 52L62 44L57 33L57 40L44 39L40 25L38 40L21 40L23 31Z'][id];
- return '<svg viewBox="0 0 80 80"><path fill="'+s+'" d="M7 76Q-9 7 40 8Q85 0 78 76"/><path fill="'+team[id].color+'" d="M7 80Q36 55 73 80"/><path fill="#ffe1cd" d="M33 59H47V74H33Z"/><path fill="#ffe6d4" d="M14 37Q13 60 40 69Q66 60 66 37L45 17L17 20"/>'+
- [0,1].map(i=>'<g transform="translate('+(i?80:0)+' 0) scale('+(i?-1:1)+' 1)"><ellipse cx="28" cy="49" rx="7.5" ry="6" fill="white"/><ellipse cx="29" cy="49" rx="5" ry="6.5" fill="'+eye+'"/><ellipse cx="29" cy="47" rx="3.2" ry="4.6" fill="#302038"/><path fill="#361e35" d="M36 47Q29 41 21 48L17 41L22 43Q31 39 36 47"/><circle cx="27" cy="46" r="2" fill="white"/><path d="M15 39Q12 60 24 76L21 39" fill="'+h+'"/></g>').join('')+
- '<path d="M37 59Q40 61 43 59" stroke="#b96361" fill="none"/><path d="'+hair+'" fill="'+h+'" stroke="'+s+'" stroke-width=".9"/><path fill="'+l+'" d="M16 29Q23 13 42 15L33 18L39 20L26 21L29 23ZM53 17L63 22L65 30Z"/><path fill="#ffcd58" stroke="#fff6c5" d="M62 14L65 24L75 21L68 30L76 36L65 34L60 41L60 33L51 30L60 26Z"/><path fill="'+eye+'" d="M63 24L67 29L63 34L59 29Z"/></svg>'
+ return `<img alt="" width="100%" src="${team[id].mark}-face.webp">`
 }
 $('party').innerHTML=team.map((a,i)=>'<button data-key="'+(i+1)+'" style="--c:'+a.color+'"><div>'+icon(a.mark)+a.name+'<u></u></div><figure>'+teamPortrait(i)+'</figure><kbd>'+(i+1)+'</kbd></button>').join('');
 $('attack').innerHTML+='<kbd>J</kbd>';$('jump').innerHTML+='<kbd>空格</kbd>';$('run').innerHTML+='<kbd>Shift</kbd>';

@@ -197,3 +197,51 @@
   .wallet{justify-content:center}
   .portrait #portraitBar{justify-content:center;flex-wrap:wrap;width:max-content;max-width:96vw}
 }
+
+.gallery{display:grid;grid-template-columns:44% minmax(0,1fr);align-items:center;gap:calc(var(--gap)*1.5);text-align:left}
+.page-gallery #panel .heroArt{
+  position:relative;overflow:hidden;isolation:isolate;border:1px solid #f2d7a579;
+  border-radius:120px 120px 16px 16px;margin:0;padding:0;
+  background:radial-gradient(ellipse at 50% 40%,var(--tint),transparent 69%),linear-gradient(#204866,#132034);
+}
+.heroArt::before{
+  content:'';position:absolute;width:89%;aspect-ratio:1;top:17%;border-radius:50%;z-index:-1;
+  border:1px solid #fffadfaa;box-shadow:0 0 0 6px #fff1bb33,0 0 0 8px #fff1bb77;
+  background:repeating-conic-gradient(#fff6ce70 0deg 1deg,transparent 1deg 15deg);
+}
+.heroArt img{width:100%;height:min(54vh,425px);object-fit:contain}
+.page-gallery #panel .heroArt span svg{width:15px;height:15px;flex:none}
+.heroArt span{white-space:nowrap;display:flex;align-items:center;gap:4px;position:absolute;bottom:6px;right:6px;font-size:13px;background:#0b2036bb;color:#ffeec8;padding:5px 9px;border-radius:20px}
+.heroInfo{min-width:0;display:grid;gap:var(--gap);color:#e3eef7}
+.heroList,.heroSkills,.heroTools,.heroInfo strong,.heroSkills b{display:flex;align-items:center;gap:8px}
+.page-gallery #panel .heroList button{
+  flex:1;padding:0 0 5px;margin:0;border-radius:42px 42px 8px 8px;overflow:hidden;
+  flex-direction:column;gap:0;background:linear-gradient(#264563,#17293e);border:1px solid #91c3d84d;color:#fff;
+}
+.page-gallery #panel .heroList [aria-pressed=true]{border-color:var(--tint);box-shadow:inset 0 -3px var(--tint);color:var(--tint)}
+.heroList img{width:min(100%,75px);aspect-ratio:1;object-fit:cover}
+.heroInfo strong{font-size:24px;color:var(--tint)}
+.heroInfo small{font-size:14px;font-weight:400;color:#ffdea0}
+.heroSkills b{font-size:14px;flex:1;justify-content:center;background:#00213e70;border-radius:10px;padding:10px 0}
+.heroInfo :is(strong,b) svg{width:1.15em;flex:none;height:1.15em;fill:currentColor;color:var(--tint)}
+.heroHP{font-size:13px}
+.page-gallery #panel .heroTools button{margin:0;padding:6px 9px;font-size:14px}
+.page-gallery #panel .heroTools [data-do=album]{flex:1;border-color:#cdb584;background:#17334c;color:#ffe1a8}
+@media(max-width:510px){
+  .gallery{grid-template-columns:1fr}
+  .heroArt img{height:34vh}
+  .heroList img{width:54px}
+}
+@media(max-height:500px){
+  .gallery{grid-template-columns:36% minmax(0,1fr)}
+  .heroArt img{height:min(65vh,265px)}
+  .page-gallery #panel .heroList button{flex-direction:row;border-radius:24px;gap:3px;padding:0 6px 0 0}
+  .heroList img{width:42px}
+  .heroInfo strong{font-size:19px}
+  .heroSkills b{padding:6px 0}
+  .heroInfo{gap:6px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .illustrated #panel>header,.heroArt img,.cards .starBody{animation:menuEnter .24s ease-out}
+  @keyframes menuEnter{from{opacity:0;transform:translateY(6px)}}
+}

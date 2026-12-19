@@ -77,6 +77,30 @@ const travelUI=(()=>{
     <path d="M65 54Q66 71 81 73Q66 75 65 92Q63 75 48 73Q63 71 65 54M88 44L91 50L97 53L91 55L88 62L86 55L79 53L86 50ZM13 66L15 71L20 73L15 75L13 80L11 75L6 73L11 71Z"/></g>
   </svg>`;
 
+  function gallery(button,id){
+    const a=team[id], role=['风琴歌者','焰羽先锋','观星术士'][id];
+    const trait=['元素爆发为全队恢复 770 点生命','每次命中附加 62 点伤害','元素技覆盖半径 8 米'][id];
+    return `<div class="gallery" style="--tint:${a.color}">
+      <button class="heroArt" data-do="rotate" aria-label="转动${a.name}的模型视图">
+        <img id="turntable" data-mark="${a.mark}" data-view="0" src="${a.mark}-0.webp" alt="${a.name}正面">
+        <span><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a9 9 0 1 1-2 10M6 1v6h6" fill="none" stroke="currentColor" stroke-width="2"/></svg> 转向</span>
+      </button>
+      <div class="heroInfo">
+        <div class="heroList">${team.map((h,i)=>`<button data-do="hero-${i}" aria-label="${h.name}" aria-pressed="${i===id}" style="--tint:${h.color}">
+          <img src="${h.mark}-face.webp" alt="">${h.name}</button>`).join('')}</div>
+        <strong>${icon(a.mark)}${a.name} <small>${role}</small></strong>
+        <div class="heroHP">生命　${hp[id]} / ${hpMax[id]}<div class="hpTrack"><i style="width:${hp[id]/hpMax[id]*100}%"></i></div></div>
+        <div class="heroSkills"><b>${icon(a.mark)}${a.skill}</b><b>${icon('burst')}${a.burst}</b></div>
+        <div>${trait}</div>
+        <div class="heroTools">${button('album',starCards.equipped())}${button('bag','背包')}</div>
+      </div></div>`
+  }
+  function rotate(){
+    const img=$('turntable'), view=(Number(img.dataset.view)+1)%4;
+    img.dataset.view=view;
+    img.src=`${img.dataset.mark}-${view}.webp`;
+    img.alt=team.find(a=>a.mark===img.dataset.mark).name+['正面','侧面','背面','侧面'][view];
+  }
   function pack(button){
     return `<div class="wallet">
       <span><i class="tideCoin"></i>潮币 <b>${coins}</b></span>
@@ -94,7 +118,7 @@ const travelUI=(()=>{
           </div></div>`
       }).join('')}</div>
     </div>
-    <div class="packActions">${button('cards','星潮拾笺 · 抽卡')}${button('close','返回')}</div>`
+    <div class="packActions">${button('gallery','角色')}${button('cards','星潮拾笺 · 抽卡')}${button('close','返回')}</div>`
   }
 
   function journal(){
@@ -115,8 +139,8 @@ const travelUI=(()=>{
       (storedCamera?tile('mood','表情',moods[poseIndex]):'')+'</div>'
   }
 
-  const badges={bag:'bag',map:'compass',quest:'book',help:'gear',shop:'bag',challenge:'burst',challengePause:'burst',result:'burst'};
-  const actions={portrait:'person',photo:'camera',mood:'smile',sky:'sun',weather:'cloud',quality:'scene',
+  const badges={gallery:'person',bag:'bag',map:'compass',quest:'book',help:'gear',shop:'bag',challenge:'burst',challengePause:'burst',result:'burst'};
+  const actions={gallery:'person',bag:'bag',portrait:'person',photo:'camera',mood:'smile',sky:'sun',weather:'cloud',quality:'scene',
     sound:'volume',score:'music',close:'back',logout:'exit',exit:'exit',cards:'burst',eat:'leaf',map:'compass',
     coast:'wind',festival:'music',wisp:'burst',buy:'bag',start:'go',retire:'exit',untrack:'back',auto:'compass'};
   function mapLegend(){
@@ -137,9 +161,10 @@ const travelUI=(()=>{
     panel.querySelector('header').append(heading);
     for(const b of panel.querySelectorAll('button:not(.close)')){
       const action=b.dataset.do;
+      if(action==='rotate'||action==='album'||action.startsWith('hero-'))continue;
       const key=actions[action]||(action.startsWith('replay')?'go':action.startsWith('go')?'compass':'quest');
       b.insertAdjacentHTML('afterbegin',icon(key));
     }
   }
-  return {pack,journal,settings,mapLegend,decorate}
+  return {gallery,rotate,pack,journal,settings,mapLegend,decorate}
 })();

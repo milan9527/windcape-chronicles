@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 玩法与界面 | [encounter.js](frontend/encounter.js)、[coast.js](frontend/coast.js)、[game.js](frontend/game.js)、[ui.js](frontend/ui.js)、[journey.js](frontend/journey.js)、[festival.js](frontend/festival.js) | 输入、战斗、任务切换、过场、旅行手记与旋律交互 |
 | 场景与空间 | [world.js](frontend/world.js)、[places.js](frontend/places.js)、[quarter.js](frontend/quarter.js)、[market.js](frontend/market.js)、[space.js](frontend/space.js) | 布置建筑与植被，生成街区和室内，计算移动和镜头碰撞 |
+| 随行精灵 | [companion.js](frontend/companion.js) | 构建独立三维模型，按角色朝向计算跟随位置，检测墙体并驱动羽翼、眼睑与尾羽动画 |
 | 角色 | [loader.js](frontend/loader.js)、[actors.js](frontend/actors.js) | 读取网格、构建骨架、更新动作和表情 |
 | 图形 | [engine.js](frontend/engine.js)、[art.js](frontend/art.js)、[sky.js](frontend/sky.js)、[weather.js](frontend/weather.js) | WebGL 渲染、材质、光照、天气和后期处理 |
 | 音频 | [audio.js](frontend/audio.js) | 用 Web Audio 混合环境声、脚步、音乐和交互反馈 |

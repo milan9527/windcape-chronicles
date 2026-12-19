@@ -161,13 +161,20 @@ const progress = (() => {
     }
   }
 
+  async function flush() {
+    // A queued write may start inside save's finally block.
+    while (busy) await new Promise(resolve => setTimeout(resolve, 80));
+    await save();
+    while (busy) await new Promise(resolve => setTimeout(resolve, 80));
+    return enabled && !uncertain;
+  }
+
   async function logout() {
     if (leaving) return;
     leaving = true;
     document.body.inert = true;
     try {
-      while (busy) await new Promise(resolve => setTimeout(resolve, 80));
-      await save();
+      await flush();
       if (!enabled) return;
       if (status.includes('重试') && !confirm('最新进度未能保存。仍要退出登录吗？')) return;
       enabled = false;
@@ -183,7 +190,7 @@ const progress = (() => {
     }
   }
 
-  return {load, save, logout, get status() {return status;}};
+  return {load, save, flush, logout, get status() {return status;}};
 })();
 
 progress.load().then(ok => { if (ok) { starCards.load(); gameAudio.enter(); frame(performance.now()); } });

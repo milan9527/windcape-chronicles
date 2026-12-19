@@ -12,6 +12,19 @@
   }
   check(mixed>0,'joint blend')
  }
+ // Camera orbit must leave the companion in place. Turn only on request.
+ buddy.follow(P,face,t,1,0,false);
+ const initial=buddy.position.clone(),view=yaw;
+ for(let i=0;i<12;i++){
+  yaw+=tau/12;positionCamera();
+  check(buddy.visible&&buddy.position.distanceToSquared(initial)<1e-8,'companion orbit')
+ }
+ yaw=view;portrait();buddy.follow(P,face,t,1,0,true);
+ const front=buddy.rotation.y;
+ press('h');buddy.follow(P,face,t,1,0,true);
+ check(cos(buddy.rotation.y-front)<-.99,'companion turn');
+ portrait();
+ check(!buddy.turned,'companion reset');
  // World-space sole displacement on a level section of the bridge.
  const gait=[];
  for(const speed of [2.42,5.36,8.8]){

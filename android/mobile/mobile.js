@@ -1,8 +1,40 @@
 'use strict';
 
+let fengExiting = false;
+async function fengExit() {
+  if (fengExiting || document.body.inert) return;
+  fengExiting = true;
+  const playing = !document.body.classList.contains('locked');
+  const resume = playing && !mode;
+  let finished = false;
+  if (resume) menu('help');
+  try {
+    const prompt = !playing ? '确定要退出游戏吗？' :
+      trial ? '退出游戏会结束当前挑战，返回时将读取上次存档。' :
+      '退出游戏前会保存进度，并保留登录状态。';
+    if (!confirm(prompt)) return;
+    if (playing) {
+      document.body.inert = true;
+      resetKeys();
+      if (!await progress.flush() && !confirm('最新进度未能保存，仍要退出游戏吗？')) return;
+    }
+    AndroidGame.finishGame();
+    finished = true;
+  } finally {
+    if (!finished) {
+      if (resume) closeMenu();
+      document.body.inert = false;
+      fengExiting = false;
+    }
+  }
+}
+
 function fengBack() {
-  if (document.body.classList.contains('locked')) return false;
-  if (!document.body.inert) press(!mode && storedCamera ? 'p' : 'escape');
+  if (fengExiting || document.body.inert) return true;
+  if (document.body.classList.contains('locked')) fengExit();
+  else if (mode) press('escape');
+  else if (storedCamera) press('p');
+  else fengExit();
   return true;
 }
 
@@ -20,14 +52,14 @@ function fengPause() {
   const view = document.getElementById('view');
   const panel = document.getElementById('panel');
   function touchLabels(buttons) {
-    for (const button of buttons) button.textContent = button.textContent.replace(/ [GOP]$/, '');
+    for (const button of buttons) button.textContent = button.textContent.replace(/ [GHOP]$/, '');
   }
   touchLabels(document.querySelectorAll('[data-portrait]'));
   const hints = [
     '左手推摇杆移动，右手拖动画面转向，双指开合调整远近。轻点疾跑可闪避，长按持续奔跑。',
     '跳起后再点跳跃可滑翔。靠近目标时，点画面中的提示互动。贴近陡坡自动攀爬，入水自动游泳。',
     '按住攻击可连续出招。点头像换人，五秒内交替施放不同元素的技能可追加伤害。金圈接近红圈时轻点疾跑可刷新元素技。',
-    '点「角色特写」切换队员和表情。拍照时可调整天色和天气，点「保存照片」选择保存位置。'
+    '点「角色特写」切换队员和表情，点「精灵转身」查看背饰。拍照时可调整天色和天气，点「保存照片」选择保存位置。'
   ];
   new MutationObserver(() => {
     if (!panel.querySelector('#saveStatus')) return;

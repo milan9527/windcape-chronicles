@@ -1,7 +1,7 @@
 'use strict';
 world();
 const at=(x,z,h=0)=>V(x,height(x,z)+h,z),P=at(0,22),dist=(q,p=P)=>hypot(q.x-p.x,q.z-p.z);
-const keys={},models=team.map((a,i)=>actor(i)),buddy=decorate(spriteFriend),shadow=blob(1.76),hpMax=[3410,3190,3270],ecd=[0,0,0],qcd=[0,0,0];
+const keys={},models=team.map((a,i)=>actor(i)),buddy=decorate(createCompanion),shadow=blob(1.76),hpMax=[3410,3190,3270],ecd=[0,0,0],qcd=[0,0,0];
 let hp=[...hpMax],yaw=.153,pitch=.102,zoom=5.05,face=.153,t=0,idx=0,hit=0,vy=0,air=false,fly=false,climb=false,swim=false,stamina=100,dash=0,stage=0,coins=0,fruit=3,mode='',line=0,action=null,joyX=0,joyY=0;
 const keeper=at(-4.4,11),chime=at(1,1.3),bell=at(0,-49),chests=[],foes=[],effects=[];
 function keeperModel(){
@@ -238,8 +238,9 @@ function changeMood(index=(poseIndex+1)%moods.length){
  for(const model of models)model.mood.value.set(+(index===1),+(index===2),+(index===3))
 }
 function portrait(){
+ buddy.turned=false;
  if(storedCamera){[yaw,pitch,zoom]=storedCamera;storedCamera=null;changeMood(0)}
- else{storedCamera=[yaw,pitch,zoom];yaw=face+pi+.18;pitch=.072;zoom=.88}
+ else{storedCamera=[yaw,pitch,zoom];yaw=face+pi+.18;pitch=.072;zoom=.96*max(1,1.64/camera.aspect)}
  document.body.classList.toggle('portrait',!!storedCamera)
 }
 function teleport(x,z){
@@ -281,7 +282,7 @@ function move(dt){
  gameAudio.move(m.touchdown,surface,P,fly,wasAir&&!air,yaw,cascades);
  shadow.position.copy(P);shadow.position.y=max(.047,h+.075);shadow.visible=!swim;shadow.material.opacity=highQuality?.36:.65;
  shadow.rotation.x=trial?-pi/2:-pi/2-atan2(height(P.x,P.z+.2)-height(P.x,P.z-.2),.4);
- buddy.position.set(P.x+.95*cos(yaw)-sin(yaw)*.69,P.y+1.81+.14*sin(t*3),P.z-.95*sin(yaw)-cos(yaw)*.69);buddy.animate(t,yaw,m.gait)
+ buddy.follow(P,face,t,dt,m.gait,!!storedCamera)
 }
 let arm=Infinity,armTime=-1,armOrigin=V(0,0,0);
 let battleView=0;
@@ -301,9 +302,11 @@ function positionCamera(){
  arm=y===top?limit:min(limit,reach(y));armTime=t;
  const k=arm/distance;
  camera.position.set(P.x+k*dx,y+k*dy,P.z+k*dz);
- camera.rotation.set(-angle,yaw+nearBox*.16,0,'YXZ');camera.updateMatrixWorld();
+ // Share the portrait frame between the traveller and the companion.
+ const aim=storedCamera?-.21*cos(yaw-face):nearBox*.16;
+ camera.rotation.set(-angle,yaw+aim,0,'YXZ');camera.updateMatrixWorld();
  models[idx].root.visible=arm>.48;
- buddy.visible=solid.sweep(P.x,eye,P.z,buddy.position.x-P.x,buddy.position.y-eye,buddy.position.z-P.z,.1)===1;
+ buddy.visible=camera.position.distanceToSquared(buddy.position)>.24&&solid.sweep(P.x,eye,P.z,buddy.position.x-P.x,buddy.position.y-eye,buddy.position.z-P.z,.1)===1;
  uniforms.focus.value.copy(P);uniforms.focus.value.y+=1.45
 }
 function hudText(el,value){
@@ -449,7 +452,7 @@ function menu(id){
  }
  if(id==='help'){
  title='风岬纪行 · 操作指南';
- body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(account.player?button('logout','退出登录 · '+account.player):'')
+ body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情，按 H 让精灵转身。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　V 抽卡　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(typeof fengExit==='function'?button('exit','退出游戏'):'')+(account.player?button('logout','退出登录 · '+account.player):'')
  }
  if(id==='shop'||id==='challenge'||id==='challengePause'||id==='result'){
  ({title,body}=journeyMenu(id,button))
@@ -510,6 +513,7 @@ $('dim').onclick=e=>{
  else if(k==='listen')listen();
  else if(k==='reveal')revealNotes();
  else if(k?.startsWith('note'))playNote(+k.slice(4));
+ else if(k==='exit')fengExit();
  else if(k==='logout')progress.logout();
  else if(k==='buy')buyItem();
  else if(k==='start')startTrial();
@@ -568,6 +572,7 @@ function press(k){
  if(k==='o')return enterPhoto();
  if(k==='p')return portrait();
  if(k==='g'&&storedCamera)return changeMood();
+ if(k==='h'&&storedCamera){buddy.turned=!buddy.turned;return}
  if(k==='next'&&storedCamera){
   for(let j=1;j<team.length;j++){
    const i=(idx+j)%team.length;

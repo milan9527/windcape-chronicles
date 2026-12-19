@@ -73,7 +73,19 @@ public final class GameActivity extends Activity {
         settings.setTextZoom(100);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
-        game.setWebChromeClient(new WebChromeClient());
+        game.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                if (!START.equals(url) || !message.contains("退出游戏")) {
+                    return super.onJsConfirm(view, url, message, result);
+                }
+                new AlertDialog.Builder(GameActivity.this).setTitle("退出游戏").setMessage(message)
+                    .setPositiveButton("退出", (dialog, which) -> result.confirm())
+                    .setNegativeButton("取消", (dialog, which) -> result.cancel())
+                    .setOnCancelListener(dialog -> result.cancel()).show();
+                return true;
+            }
+        });
+        game.addJavascriptInterface(new GameControls(), "AndroidGame");
         game.setWebViewClient(new LocalGame(getAssets()));
         game.addJavascriptInterface(new PhotoExport(), "AndroidPhoto");
         game.loadUrl(START);
@@ -195,10 +207,24 @@ public final class GameActivity extends Activity {
             .setCancelable(false).show();
     }
 
+    private final class GameControls {
+        @JavascriptInterface public void finishGame() {
+            runOnUiThread(() -> {
+                if (game == null || !START.equals(game.getUrl()) || isFinishing()) return;
+                CookieManager.getInstance().flush();
+                finishAndRemoveTask();
+            });
+        }
+    }
+
     private void back() {
         if (game == null) { finish(); return; }
         game.evaluateJavascript("typeof fengBack === 'function' && fengBack()", result -> {
-            if (!"true".equals(result)) moveTaskToBack(true);
+            if (!"true".equals(result) && !isFinishing() && !isDestroyed()) {
+                new AlertDialog.Builder(this).setTitle("退出游戏").setMessage("确定要退出游戏吗？")
+                    .setPositiveButton("退出", (dialog, which) -> finishAndRemoveTask())
+                    .setNegativeButton("取消", null).show();
+            }
         });
     }
 

@@ -7,7 +7,7 @@ async function test(scenario) {
   const context = {
     document:{body:{classList:{remove(){}}},addEventListener(){}},window:{addEventListener(){}},
     AbortController,setTimeout,clearTimeout,setInterval(){},performance,
-    gameAudio:{enter(){}},frame(){},account:{failed(){failures++}},
+    starCards:{load(){}},gameAudio:{enter(){}},frame(){},account:{failed(){failures++}},
     $:()=>({}),notify(){},trial:false,streetReturn:null,P:{x:0,z:0},
     hp:[1],idx:0,stage:5,coins:0,fruit:0,purchases:[],chests:[],foes:[],bestMs:0,festival:0,
     async fetch(url, options){
@@ -32,11 +32,13 @@ async function test(scenario) {
   vm.runInNewContext(source+'\nglobalThis.api=progress;',context);
   await new Promise(setImmediate);
   context.festival=1;
-  await context.api.save();
+  const first=context.api.save();
   context.festival=2;
-  await context.api.save();
+  const flushed=await context.api.flush();
+  await first;
   await new Promise(setImmediate);
   const conflict=['other','advanced'].includes(scenario);
+  assert.equal(flushed,!conflict);
   assert.equal(failures,+conflict);
   assert.equal(record.state.festival,conflict?1:2);
   if(conflict)assert.equal(writes,1);

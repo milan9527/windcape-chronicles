@@ -58,10 +58,10 @@ def check(url, output):
             for(let n=0;n<16;n++)update(.033);draw()}""")
         assert js("residents[0].watching")
         print('Street',js('[render.info.render.calls,render.info.render.triangles]'))
-        print('Resident detail',js('residents.map(r=>[r.near.index.count/3,r.far.index.count/3,r.model.skin.geometry===r.far])'))
-        assert js('residents.every(r=>r.far.index.count<r.near.index.count)')
+        print('Resident detail',js('outdoorActors.map(r=>[r.near.index.count/3,r.far.index.count/3,r.model.skin.geometry===r.far])'))
+        assert js('outdoorActors.every(r=>r.far.index.count<r.near.index.count)')
         assert js("""()=>{
-            const r=residents[0],at=d=>{const p=r.model.root.position.clone();p.x+=d;
+            const r=outdoorActors[0],at=d=>{const p=r.model.root.position.clone();p.x+=d;
               updateResidentsDetail({position:p});return r.model.skin.geometry};
             const ok=at(10)===r.far&&at(8.5)===r.far&&at(7)===r.near&&at(8.5)===r.near;
             updateResidentsDetail(camera);return ok

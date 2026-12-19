@@ -162,3 +162,10 @@ body.cinema :is(#hud,#labels,#notice,#flash){visibility:hidden!important}
  #combat:not([hidden])+#guide{bottom:24%;padding:7rem 14rem;width:max-content;max-width:94vw;font-size:16rem}
  #hud:has(#combat:not([hidden]))~#notice{top:224rem}
 }
+#portraitBar{display:none}
+.portrait:has(#combat[hidden]) :is(#labels,#notice),
+.portrait #hud:not(:has(#combat:not([hidden])))>:is(#radar,#objective,nav,#party,#help,#actions,#vitals,#use,#trade,#stick,#guide){display:none}
+.portrait #portraitBar{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16rem + env(safe-area-inset-bottom));border:1px solid #ffefbf70;border-radius:32px;background:#12243dbd;white-space:nowrap}
+.portrait #hud:has(#combat:not([hidden])) #portraitBar{bottom:26%}
+#portraitBar button{padding:0 clamp(9px,2.7vw,18rem);height:max(40px,42rem);color:#fff5dd;font-size:max(13px,16rem)}
+#portraitBar button:hover{color:var(--gold)}

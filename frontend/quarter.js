@@ -348,8 +348,13 @@ function residentDetail(source,cell){
  }
  geo.setIndex(ids);return geo
 }
+const outdoorActors=[];
+function addOutdoorActor(model){
+ const near=model.skin.geometry;
+ outdoorActors.push({near,far:residentDetail(near,.018),model})
+}
 function updateResidentsDetail(camera){
- for(const {near,far,model} of residents){
+ for(const {near,far,model} of outdoorActors){
   const d=camera.position.distanceToSquared(model.root.position);
   if(d>9*9)model.skin.geometry=far;
   else if(d<7.8*7.8)model.skin.geometry=near
@@ -367,8 +372,8 @@ function initResidents(){
   model.root.scale.setScalar(.94+.027*kind);
   model.root.position.copy(at(x,z+len*sin(kind*1.9)));
   solid.follow('resident',model.root.position,.31,1.9);
-  const near=model.skin.geometry,far=residentDetail(near,.018);
-  residents.push({near,far,model,x,z,len,name,line,clock:kind*1.9,shadow:blob(1.3)})
+  addOutdoorActor(model);
+  residents.push({model,x,z,len,name,line,clock:kind*1.9,shadow:blob(1.3)})
  }
 }
 function updateQuarter(dt){

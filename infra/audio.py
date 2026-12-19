@@ -14,6 +14,7 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script("""
         window.requestAnimationFrame=()=>0;
+        window.streams=[];
         const connect=AudioNode.prototype.connect;
         AudioNode.prototype.connect=function(target,...args){
             // Tap the rain bed after its volume control, before the master mix.
@@ -23,6 +24,12 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
                 window.rainMeter=this.context.createAnalyser();
                 rainMeter.fftSize=8192;
                 connect.call(target,rainMeter);
+            }
+            if(target instanceof StereoPannerNode){
+                const meter=this.context.createAnalyser();
+                meter.fftSize=8192;
+                connect.call(this,meter);
+                window.streams.push({meter,pan:target.pan});
             }
             if(target instanceof DelayNode){
                 window.scoreMeter=this.context.createAnalyser();
@@ -106,6 +113,21 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
     assert score_peak('resume') > .001
     page.evaluate("night.value=0")
     assert score_peak('day') < .00001
+    def water(label, yaw, distance):
+        page.evaluate("""([angle,d])=>{
+            const [x,y,z]=cascades[0];
+            gameAudio.move(false,'air',{x:x+d,y,z},false,false,angle,cascades);
+        }""",[yaw,distance])
+        page.wait_for_timeout(1600)
+        levels=page.evaluate("window.streams.map(s=>[peak(s.meter),s.pan.value])")
+        print(label,levels)
+        assert len(levels)==2
+        return levels[0]
+    level,left=water('west fall on left',0,3)
+    assert level>.005 and left<-.95
+    level,right=water('west fall on right',3.14159,3)
+    assert level>.005 and right>.95
+    assert water('out of range',0,-35)[0]<.001
     def rain_peak(label):
         page.evaluate("weather.update()")
         page.wait_for_timeout(2200)

@@ -45,7 +45,6 @@ function pins(head,id,c,q){
 }
 // Each pair of pendants has independent inertia. The shoulder pieces follow the arm bones.
 function regalia(head,arms,id,c,q,locks){
- const {hair,low}=team[id];
  for(const {i,arm} of arms){
   const shoulder=new Geo(),lock=group(head,i*.194,-.071,-.133),g=new Geo();
   locks.push({lock,i});
@@ -60,21 +59,20 @@ function regalia(head,arms,id,c,q,locks){
    gem(shoulder,x*.121,-.005,z*.121,.009,.018,j%2?silk:q,.01)
   }
   shoulder.mesh(arm,2);
-  const length=[.294,.227,.336][id];
-  for(let j=-1;j<=1;j++){
-   const rows=[];
-   for(let k=0;k<=10;k++){
-    const f=k/10,w=(.013+.006*cos(f*3))*min(1,4*f,4*(1-f));
-    rows.unshift([-length*f*(1-abs(j)*.15),w,w*.67,
-     i*(j*.019-.035*sin(f*pi)+.015*sin(f*tau+j)),.014*j-.057*sin(f*2),blend(hair,low,.16+.4*f+.18*j)])
-   }
-   g.lathe(0,0,0,rows,hair,8)
+  // Suspend a fine linked pendant from each pin. The baked sculpt supplies the hair.
+  const length=[.217,.161,.245][id];
+  let prev=[i*.031,.009,-.033];
+  for(let j=1;j<=8;j++){
+   const f=j/8,pt=[i*(.031-.019*sin(f*2.3)),-length*f,-.033-.026*sin(f*1.9)];
+   g.rod(prev,pt,.0017,.0017,silk,5);
+   if(j%2===0)g.ball(...pt,.005,.006,.005,j===8?gold:cream,7,4);
+   prev=pt
   }
-  const y=-length*.66;
-  g.lathe(-i*.042,y,-.053,[[-.01,.031],[.01,.032]],silk,12);
-  for(let k=0;k<7;k++)g.ball(-i*.042,y-.011*k,-.085,.004,.006,.004,k%2?cream:silk,6,4);
-  gem(g,-i*.042,y-.091,-.085,.014,.029,silk,.012);
-  gem(g,-i*.042,y-.091,-.091,.01,.021,q,.01);
+  const [u,v,d]=prev;
+  gem(g,u,v-.027,d,.015,.029,gold,.009);
+  gem(g,u,v-.027,d-.005,.011,.023,c,.008);
+  gem(g,u,v-.027,d-.009,.006,.016,q,.006);
+  gem(g,u,v-.063,d,.004,.012,silk,.005);
   g.mesh(lock,2)
  }
 }
@@ -167,16 +165,34 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  model.landing=mix(model.landing||0,model.impact,blend);
  model.airWeight=mix(model.airWeight||0,jump?1:0,blend);
  model.rise=mix(model.rise||0,clamp(vertical/7,-1,1),blend);
- const phase=model.phase=((model.phase||0)+dt*(speed===null?9:min(17,speed*2.35)))%tau;
+ // One half cycle per step. In stance, d(forward)/d(distance) = -1.
+ const previous=model.phase||0;
+ const length=.54+.76*walk+.22*clamp((speed-5.36)/3.44);
+ const advance=dt*(speed===null?9:min(19.2,speed*pi/length));
+ const phase=model.phase=(previous+advance)%tau;
+ const contact=.64;
+ model.touchdown=!jump&&Math.floor((previous+contact)/pi)!==Math.floor((previous+advance+contact)/pi);
  const stride=sin(phase)*walk,cast=sin(hit*pi);
  model.expression.value=mix(model.expression.value,clamp(.45*walk+.94*cast),blend);
  let low=0;
+ const p=model.root.position,sn=sin(facing),cs=cos(facing);
  for(const foot of legs){
-  let rise=0;
+  const u=phase-(foot.i>0?pi:0),angle=atan2(sin(u),cos(u)),q=abs(angle)-contact;
+  // Match the stance tangent at toe-off and ease into the return arc.
+  const arc=q<=0?abs(angle):q<.28?contact+q*(1-q/.56):
+    (contact+.14)*cos((q-.28)*pi/(2*(pi-contact-.28)));
+  const step=speed===null?.34*walk:length/pi*clamp(walk*4);
+  foot.forward=-Math.sign(angle)*arc*step;
+  foot.swing=sin(.5*pi*max(0,q)/(pi-contact))**2*walk;
+  let rise=0,pitch=0;
   if(speed!==null&&!jump){
-   const {position:p,rotation:r}=model.root,x=foot.i*.13,z=-foot.i*.34*stride;
-   rise=clamp(solid.floorAt(p.x+x*cos(r.y)+z*sin(r.y),p.z-x*sin(r.y)+z*cos(r.y),p.y)-p.y,-.14,.14)
+   const x=foot.i*.13,z=-foot.forward;
+   const floor=offset=>solid.floorAt(p.x+x*cs+(z+offset)*sn,p.z-x*sn+(z+offset)*cs,p.y)-p.y;
+   const toe=floor(-.16),heel=floor(.07);
+   rise=clamp(mix(heel,toe,.07/.23),-.14,.14);
+   pitch=clamp(atan2(toe-heel,.23),-.42,.42)
   }
+  foot.pitch=mix(foot.pitch||0,pitch,blend);
   foot.rise=mix(foot.rise||0,rise,blend);low=min(low,foot.rise)
  }
  const hip=.835+.005*sin(t*2.6)+low-walk*(.075+.022*sin(phase)**2)-cast*.038-.17*model.landing;
@@ -224,15 +240,14 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  }
  follow(tail,0,1);
  for(const {flap,i} of tails)follow(flap,i,1.18);
- // Solve thigh and shin lengths in the sagittal plane, keeping soles level in stance.
- for(let {i,leg,shin,ankle,rise} of legs){
+ // Solve thigh and shin lengths in the sagittal plane, aligning each sole to the ground.
+ for(let {i,leg,shin,ankle,rise,forward,swing,pitch} of legs){
   leg.rotation.z=i*.044;
-  const swing=max(0,i*cos(phase))*walk;
-  const forward=i*.34*stride,down=hip-.092-rise-.178*swing;
+  const down=hip-.092-rise-.178*swing;
   const a=.42,b=.333,d=clamp(hypot(down,forward),a-b+.001,a+b-.0001);
   shin.rotation.x=-Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
   leg.rotation.x=atan2(forward,down)+Math.acos(clamp((d*d+a*a-b*b)/(2*a*d),-1,1))-body.rotation.x;
-  ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x-.24*swing;
+  ankle.rotation.x=-body.rotation.x-leg.rotation.x-shin.rotation.x+pitch*(1-swing)-.24*swing;
   const lift=model.airWeight;
   leg.rotation.x=mix(leg.rotation.x,mix(.32+i*.39+.25*model.rise,.11+i*.18,glide),lift);
   shin.rotation.x=mix(shin.rotation.x,mix(-.71-.22*model.rise,-.46,glide),lift);
@@ -245,14 +260,54 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  }
 }
 function spriteFriend(){
- let g=new Geo(),r=group();
- g.ball(0,0,0,.106,.127,.101,ivory);
- g.ball(0,-.017,.046,.08,.074,.068,navy);
- for(let i of [-1,1]){
- gem(g,.03*i,-.009,.11,.011,.024,teal);
- g.rod([.06*i,.05,0],[.234*i,.149,0],.051,.002,silk)
- g.rod([.071*i,.015,0],[.212*i,.035,0],.037,.002,cream)
+ const g=new Geo(),r=group(),wings=[];
+ // Nest the enamel mask into a porcelain shell. Eyes follow the curvature of the mask.
+ g.ball(0,0,0,.109,.122,.101,ivory,20,14);
+ g.ball(0,-.005,.039,.099,.092,.076,gold,20,12);
+ g.ball(0,-.006,.046,.094,.086,.075,0x122444,20,12);
+ for(const i of [-1,1]){
+  const x=.033*i;
+  g.ball(x,-.003,.114,.013,.026,.008,0x139999,12,8);
+  g.ball(x,.001,.118,.010,.021,.005,teal,12,8);
+  g.ball(x-.003,.012,.123,.005,.007,.003,cream,8,5);
+  for(let j=0;j<2;j++)gem(g,i*(.047+j*.01),-.029+j*.004,.107-j*.006,.003,.006,silk,.003);
+  g.lathe(0,0,0,[[.036,.012,.016,i*.058,.045],[.084,.032,.027,i*.083,.018,ivory],
+   [.103,.023,.021,i*.097,.011,silk],[.136,0,0,i*.13,-.019]],gold,10);
+  const wing=group(r,i*.083,.002,-.014),plumes=new Geo();
+  wings.push({wing,i});
+  for(let j=0;j<5;j++){
+   // Offset each vane along its own arc, with a gilt rim and turquoise tips.
+   const a=.72-j*.34,l=.177-j*.015,h=.01-j*.009;
+   const section=(f,w)=>Array.from({length:8},(_,k)=>{
+    const angle=k*tau/8,u=w*cos(angle);
+    return [i*(l*f*cos(a)-u*sin(a)),h+l*(f*sin(a)+.21*f*f)+u*cos(a),.008*j-.04*f*f+w*.55*sin(angle)]
+   });
+   let last=section(0,.007);
+   for(const [f,w,col] of [[.27,.025,gold],[.66,.022,j%2?silk:ivory],[.87,.011,j%2?ivory:0x69e8dc],[1,0,silk]]){
+    const next=section(f,w);
+    for(let k=0;k<8;k++){
+     const m=(k+i+8)%8;
+     plumes.tri(last[k],next[k],last[m],col);
+     if(w)plumes.tri(last[m],next[k],next[m],col)
+    }
+    last=next
+   }
+  }
+  plumes.mesh(wing,2)
  }
- g.ring(0,.164,0,.104,.021,0xffce5c,24,1.2);gem(g,0,-.157,0,.039,.068,gold)
- g.mesh(r,2);glow(r,0,0,0,.84,0xffbc54,.53);return r
+ gem(g,0,-.029,.12,.009,.011,gold,.009);
+ gem(g,0,.076,.093,.026,.037,gold,.015);
+ gem(g,0,.076,.104,.017,.026,teal,.011);
+ g.ring(0,.157,0,.106,.009,gold,48,1.28);
+ g.ring(0,.157,0,.087,.003,teal,48,1.28);
+ gem(g,0,.134,.098,.012,.021,cream,.009);
+ g.lathe(0,0,0,[[-.137,.026],[-.116,.067,.061,0,0,navy],[-.09,.084]],gold,16);
+ gem(g,0,-.164,0,.023,.04,gold,.019);
+ gem(g,0,-.164,.012,.014,.029,teal,.016);
+ g.mesh(r,2);glow(r,0,0,0,.71,0xffbc54,.36);
+ r.animate=(t,yaw,walk)=>{
+  r.rotation.set(.1+.06*sin(t*3),yaw-.53+.15*sin(t*1.7),.08*sin(t*2.1),'YXZ');
+  for(const {wing,i} of wings)wing.rotation.z=i*(.12+(.2+.22*walk)*sin(t*7))
+ };
+ return r
 }

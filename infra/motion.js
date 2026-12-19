@@ -12,6 +12,29 @@
   }
   check(mixed>0,'joint blend')
  }
+ // World-space sole displacement on a level section of the bridge.
+ const gait=[];
+ for(const speed of [2.42,5.36,8.8]){
+  const m=models[idx],last={};let drift=0,steps=0,frames=0;
+  m.root.rotation.y=0;t+=.3;
+  for(let j=0;j<80;j++){
+   const z=-1-j*speed/60;
+   m.root.position.set(0,bridgeLevel(z),z);
+   pose(m,t+=1/60,1,false,false,0,false,speed);
+   if(m.touchdown)steps++;
+   m.root.updateMatrixWorld(true);
+   for(const foot of m.legs){
+    const sole=foot.ankle.localToWorld(V(0,-.092,0));
+    if(foot.swing>1e-6){last[foot.i]=null;continue}
+    if(last[foot.i]!=null){
+     frames++;drift=max(drift,abs(sole.z-last[foot.i]))
+    }
+    last[foot.i]=sole.z
+   }
+  }
+  check(frames>8&&drift<.002&&steps>=3,'plant '+[speed,frames,drift,steps]);
+  gait.push({speed,frames,drift,steps})
+ }
  stage=0;teleport(.48,-52.8);press('w');
  for(let i=0;i<90;i++){t+=1/60;move(1/60)}
  keys.w=false;
@@ -37,5 +60,5 @@
  check(recentP95===50&&scaleIndex===2,'slow');
  for(let i=0;i<1000;i++)sampleFrame(16);
  check(scaleIndex===0&&recentP95===16,'fast');
- return {column,stopped,slope,damage:life-hp[idx],recentP95,scaleIndex}
+ return {gait,column,stopped,slope,damage:life-hp[idx],recentP95,scaleIndex}
 }

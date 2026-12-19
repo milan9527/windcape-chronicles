@@ -55,7 +55,24 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
         js('i=>select(i)', i)
         key('p')
         draw('portrait'+str(i), 9)
-        key('p')
+        assert js('getComputedStyle($("labels")).display==="none"')
+        if i == 0:
+            # Use actual hit testing even with the animation clock stopped.
+            def click(selector):
+                box = page.locator(selector).bounding_box()
+                page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+            click('[data-portrait=g]')
+            assert js('poseIndex===1')
+            for expected in [1, 2, 0]:
+                click('[data-portrait=next]')
+                assert js('i=>idx===i && poseIndex===1 && !!storedCamera', expected)
+            click('[data-portrait=o]')
+            assert js('mode==="photo"')
+            click('[data-photo=close]')
+            click('[data-portrait=p]')
+            assert js('!storedCamera && !poseIndex && !mode')
+        else:
+            key('p')
         js('([x,z])=>teleport(x,z)', [x, z])
         if i == 0:
             draw()

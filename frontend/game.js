@@ -1,7 +1,7 @@
 'use strict';
 world();
 const at=(x,z,h=0)=>V(x,height(x,z)+h,z),P=at(0,22),dist=(q,p=P)=>hypot(q.x-p.x,q.z-p.z);
-const keys={},models=team.map((a,i)=>actor(i)),buddy=spriteFriend(),shadow=blob(1.76),hpMax=[3410,3190,3270],ecd=[0,0,0],qcd=[0,0,0];
+const keys={},models=team.map((a,i)=>actor(i)),buddy=decorate(spriteFriend),shadow=blob(1.76),hpMax=[3410,3190,3270],ecd=[0,0,0],qcd=[0,0,0];
 let hp=[...hpMax],yaw=.153,pitch=.102,zoom=5.05,face=.153,t=0,idx=0,hit=0,vy=0,air=false,fly=false,climb=false,swim=false,stamina=100,dash=0,stage=0,coins=0,fruit=3,mode='',line=0,action=null,joyX=0,joyY=0;
 const keeper=at(-4.4,11),chime=at(1,1.3),bell=at(0,-49),chests=[],foes=[],effects=[];
 function keeperModel(){
@@ -11,6 +11,7 @@ function keeperModel(){
  gem(g,0,1.87,-.27,.059,.096,teal);g.mesh(m.head,2).position.y=-1.59;r.position.copy(keeper);r.rotation.y=pi+.32;return m
 }
 const keeperActor=keeperModel();
+addOutdoorActor(keeperActor);
 solid.round('keeper',keeper.x,keeper.z,keeper.y,keeper.y+2,.32);
 decorate(initResidents);
 function shrine(p,k){
@@ -239,6 +240,7 @@ function changeMood(index=(poseIndex+1)%moods.length){
 function portrait(){
  if(storedCamera){[yaw,pitch,zoom]=storedCamera;storedCamera=null;changeMood(0)}
  else{storedCamera=[yaw,pitch,zoom];yaw=face+pi+.18;pitch=.072;zoom=.88}
+ document.body.classList.toggle('portrait',!!storedCamera)
 }
 function teleport(x,z){
  draw.nextMap=0;
@@ -272,14 +274,14 @@ function move(dt){
  swim=!air&&P.y<-.15;
  const deck=P.y>=2.11&&P.z<2&&P.z>-44&&abs(P.x)<2.72;
  const surface=inside?'wood':air?'air':swim?'water':deck||trial?'stone':'earth';
- gameAudio.move(hypot(P.x-x,P.z-z),surface,P.y,fly,wasAir&&!air);
  stamina=clamp(stamina+dt*(fly?-10:climb?-12:run?-15:dash>0?0:19),0,100);
  if(stamina===0)fly=false;
  let m=models[idx];m.root.position.copy(P);m.root.position.y-=swim?.55:0;m.root.rotation.y=face;
  pose(m,t,amount,air,fly,hit/.36,climb,dt?hypot(P.x-x,P.z-z)/dt:0);
+ gameAudio.move(m.touchdown,surface,P,fly,wasAir&&!air,yaw,cascades);
  shadow.position.copy(P);shadow.position.y=max(.047,h+.075);shadow.visible=!swim;shadow.material.opacity=highQuality?.36:.65;
  shadow.rotation.x=trial?-pi/2:-pi/2-atan2(height(P.x,P.z+.2)-height(P.x,P.z-.2),.4);
- buddy.position.set(P.x+.95*cos(yaw)-sin(yaw)*.69,P.y+1.81+.14*sin(t*3),P.z-.95*sin(yaw)-cos(yaw)*.69);buddy.rotation.y=yaw+.34*sin(t*2)
+ buddy.position.set(P.x+.95*cos(yaw)-sin(yaw)*.69,P.y+1.81+.14*sin(t*3),P.z-.95*sin(yaw)-cos(yaw)*.69);buddy.animate(t,yaw,m.gait)
 }
 let arm=Infinity,armTime=-1,armOrigin=V(0,0,0);
 let battleView=0;
@@ -563,6 +565,13 @@ function press(k){
  if(k==='o')return enterPhoto();
  if(k==='p')return portrait();
  if(k==='g'&&storedCamera)return changeMood();
+ if(k==='next'&&storedCamera){
+  for(let j=1;j<team.length;j++){
+   const i=(idx+j)%team.length;
+   if(hp[i]>0){select(i);tone(idx*4);break}
+  }
+  return
+ }
  keys[k]=true;
  if(k==='f')interact();
  if(k==='r'&&atCounter())menu('shop');
@@ -579,7 +588,7 @@ function press(k){
  }
  if(['1','2','3'].includes(k)&&idx!==+k-1){
  if(hp[+k-1]<=0)return notify('请先在背包中使用晴果');
- select(+k-1);pulse(P,team[idx].lil,1.75);tone(idx*4)
+ select(+k-1);if(!storedCamera)pulse(P,team[idx].lil,1.75);tone(idx*4)
  }
 }
 let drag=null,stickId=null;
@@ -593,6 +602,7 @@ window.onblur=()=>{
  resetKeys();
  if(!mode&&t>0&&(trial||nearest(14)))menu('help')
 };
+document.querySelectorAll('[data-portrait]').forEach(b=>b.onclick=()=>press(b.dataset.portrait));
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>menu(b.dataset.menu));
 document.querySelectorAll('[data-key]').forEach(b=>{
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key)};

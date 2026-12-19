@@ -118,6 +118,9 @@ function paint(style){
  #if STYLE==1 || STYLE==4
  p.x+=max(0.,sway)*(.54*sin(p.z*1.9+t*2.45)+.42*sin(p.z*.55+p.x*1.44+t*3.1)+.55);
  #endif
+ #if STYLE==3
+ p.y+=.07*sin(p.x*5.+p.z*3.+t*4.)*(1.-smoothstep(.0,.67,p.y));
+ #endif
  pos=p.xyz;sh=sunMatrix*p;
  vec3 n=normalize(mat3(modelMatrix)*normal);sh=sunMatrix*(p+vec4(n*.087,0.));
  norm=n;float nl=dot(n,sun);
@@ -317,8 +320,14 @@ function paint(style){
  if(finish>4.5&&finish<5.5)c=max(c,vec3(1.37,1.07,.59));
  #endif
  #elif STYLE==3
- float line=sin(pos.x*4.+pos.y*.36+sin(pos.y*.7+t*3.))+sin(pos.y*2.+t*6.);
- c+=.09*line;
+ // Across-stream coordinates stay attached to both bends of the cliff.
+ vec2 flow=vec2(finish*.247,(pos.y+t*4.6)*.053);
+ float drift=texture2D(grain,flow*.53).r-.5;
+ vec3 froth=texture2D(grain,flow+vec2(drift*.081,.089*t)).rgb;
+ float streak=smoothstep(.47,.74,.66*froth.r+.34*froth.b+drift*.21);
+ c=mix(c,vec3(.82,1.05,1.11),streak*.86);
+ c+=.17*(froth.g-.5);
+ c*=mix(vec3(1.),vec3(.41,.63,.86),night);
  #endif
  #if STYLE!=3 && STYLE!=7
  if(rich>.5){
@@ -440,11 +449,29 @@ class Geo{
  for(let i=0;i<N;i++)this.quad(p(i,r),p(i+1,r),p(i+1,r-width),p(i,r-width),c,[0,1,0],-1);
  return this
  }
- mesh(parent=scene,style=0){
+ geometry(){
  let g=new T.BufferGeometry();
  for(let [key,a,n] of [['position',this.p,3],['normal',this.n,3],['col',this.c,3],['sway',this.w,1]])g.setAttribute(key,new T.Float32BufferAttribute(a,n));
- let m=new T.Mesh(g,mats[style]);parent.add(m);this.p=this.n=this.c=this.w=null;return m
+ if(this.indices)g.setIndex(this.indices);
+ this.p=this.n=this.c=this.w=this.indices=null;return g
  }
+ mesh(parent=scene,style=0){
+ let m=new T.Mesh(this.geometry(),mats[style]);parent.add(m);return m
+ }
+}
+// Static world-space geometry. Keep per-part culling for every camera, including reflections.
+const multiDraw=render.capabilities.isWebGL2&&render.extensions.has('WEBGL_multi_draw');
+function staticBatch(parts,style){
+ if(!multiDraw){
+  for(const part of parts)part.mesh(scene,style);
+  return
+ }
+ const vertices=parts.reduce((n,p)=>n+p.w.length,0);
+ const indices=parts.reduce((n,p)=>n+(p.indices?.length||0),0);
+ const group=new T.BatchedMesh(parts.length,vertices,indices,mats[style]);
+ group.sortObjects=false;
+ for(const part of parts)group.addGeometry(part.geometry());
+ scene.add(group)
 }
 let shadowLeaves;
 function bake(leaves){

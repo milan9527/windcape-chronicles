@@ -18,7 +18,7 @@ function height(x,z,feet=Infinity){
  if(feet>=2.11&&z<2&&z>-44&&abs(x)<2.72)y=max(y,bridgeLevel(z));
  return max(-.52,y)
 }
-let land=new Geo(),stone=new Geo(),foam=new Geo(),castle=new Geo();
+let stone=new Geo(),foam=new Geo(),castle=new Geo();
 const rockColors=[0x859697,0x75828a,0x8e9596,0xadb2a9],gold=0xffc764,ivory=0xfff3d2,wall=0xf3e2cb,brick=0xd7bba3,roof=0x277da3,blue=0x29426b,wood=0x734637,teal=0x22ffeb;
 const mills=[],breezes=[];
 function soil(x,z){
@@ -29,6 +29,15 @@ function soil(x,z){
  return blend(k,0xe8d498,clamp(1.6-ground(x,z)))
 }
 function terrain(){
+ // Keep the shared border samples identical. Each tile owns a small 16-bit index buffer.
+ const tiles=new Map(),cols=multiDraw?6:3,rows=multiDraw?8:4;
+ function vertex(tile,p){
+  if(p.tile!==tile){
+   p.tile=tile;p.index=tile.w.length;
+   tile.p.push(...p.q);tile.n.push(...p.n);tile.c.push(...p.c);tile.w.push(0)
+  }
+  return p.index
+ }
  let row;
  for(let j=-180;j<=100;j++){
  let next=[];
@@ -40,16 +49,19 @@ function terrain(){
  if(i>-114&&row){
  let a=row[i+113],b=row[i+114],c=next[i+113];
  if(max(y,a.q[1],b.q[1],c.q[1])<-.4)continue;
+ const key=floor((i+113)*cols/228)+cols*floor((j+179)*rows/280);
+ let tile=tiles.get(key);
+ if(!tile){tile=new Geo();tile.indices=[];tiles.set(key,tile)}
  for(let [u,v,w] of [[a,c,b],[c,p,b]]){
  let slope=max(abs(u.q[1]-v.q[1]),abs(v.q[1]-w.q[1]),abs(w.q[1]-u.q[1]));
  if(slope>.54)rand(); // Keep layout sampling stable.
- land.tri(u.q,v.q,w.q,[u.c,v.c,w.c],[u.n,v.n,w.n]);
+ tile.indices.push(vertex(tile,u),vertex(tile,v),vertex(tile,w));
  }
  }
  }
  row=next
  }
- land.mesh(scene,5);
+ staticBatch([...tiles.values()],5);
  for(let j=0;j<255;j++){
  let z=rand(1,32),x=pathX(z)+rand(-1.22,1.22),k=rand(.025,.19);
  if(hypot(x,z-22)<.7)continue;
@@ -60,7 +72,8 @@ function terrain(){
  if(abs(x-pathX(z))<3.6||hypot(x,z-22)<4)continue;
  let y=ground(x,z);
  if(y<-.7)continue;
- rock(x,y-.1,z,k)
+ const [a,b]=bank(x,z,k);
+ rock(a,ground(a,b)-.1,b,k)
  }
 }
 function rock(x,y,z,k){
@@ -68,8 +81,9 @@ function rock(x,y,z,k){
  stone.lathe(x,y,z,[[-k*.66,k,k*.7],[k*.24,k*.84,k*.67],[k*.56,k*.53,k*.52,k*.15],[k*.69,0]],pick(rockColors),7,rand(0,3),.24)
 }
 function mountains(){
- const ridges=new Geo();
+ const sectors=Array.from({length:multiDraw?25:10},()=>new Geo());
  for(let band=0;band<3;band++)for(let j=0;j<50;j++){
+  const ridges=sectors[floor(j*sectors.length/50)];
   let a=j*tau/50+rand(-.05,.05),r=rand(78,98)+band*43,
    x=sin(a)*r,z=cos(a)*r,h=rand(9,30)+band*10,s=rand(14,33);
   if(abs(x)<32&&z<0)h*=.36;
@@ -113,7 +127,7 @@ function mountains(){
   for(let i=start;offset&&i<ridges.p.length;i+=3){ridges.p[i]+=dx*offset;ridges.p[i+2]+=dz*offset}
   for(let i=0;i<90;i++)rand()
  }
- ridges.mesh(scene,7)
+ staticBatch(sectors,7)
 }
 // Stepped cornices, leaded lancets and gold ribs.
 function masonry(x,y,z,r,h,c){
@@ -196,7 +210,9 @@ function tree(x,z,S,pink=false,lean=0,lift=0){
  solid.round('tree',x,z,y,y+3.1*S+lift,.36*S);
 }
 function pine(x,z,h){
- let y=ground(x,z);
+ if(ground(x,z)<1)return;
+ [x,z]=bank(x,z,.27*h);
+ const y=ground(x,z);
  if(y<1)return;
  solid.round('tree',x,z,y-.3,y+h,.063*h);
  stone.rod([x,y-.3,z],[x,y+h,z],h*.063,.02,wood,5);
@@ -343,18 +359,57 @@ function island(x,y,z,k){
  });
  for(let i=0;i<8;i++)castle.ball(x+rand(-1.6,1.6)*k,y-rand(1.1,2.1)*k,z,k*.14,k*.28,k*.14,0x6c8492,6,3,.18)
 }
-function fall(x,y,z,w){
- for(let i=0;i<18;i++){
- let a=x+rand(-w,w),b=rand(.2,.75),h=rand(-.3,.4),v=z+rand(-.45,.45);
- foam.quad([a,-1,v+1.6],[a+b,-1,v+1.6],[a+b,y+h,v],[a,y+h,v],pick([0x7cfafa,0xdbffff,0x65d9ff]),[0,1,0]);
- foam.ball(a,0,z+1.6,1,.65,1.1,0xe4ffff,7,4,.19)
+const falls=[[-23,12.28,-14,2.25,.96,-.28],[25,9.96,-16,2.65,-.81,.586]],cascades=[];
+// Place scenery on the bank before adding either its mesh or collision volume.
+function bank(x,z,r){
+ for(const [X,,Z,w,dx,dz] of falls){
+  const along=(x-X)*dx+(z-Z)*dz,across=(z-Z)*dx-(x-X)*dz;
+  if(along<-.5||along>10||abs(across)>=w+r)continue;
+  const shift=(across<0?-1:1)*(w+r)-across;
+  return [x-dz*shift,z+dx*shift]
+ }
+ return [x,z]
+}
+function fall(x,y,z,w,dx,dz){
+ // Trace each ribbon down the cliff. The two outside edges return into the bank.
+ const count=36,steps=24;
+ const point=(u,h,r)=>[x+dx*r-dz*u,h,z+dz*r+dx*u];
+ function ribbon(i){
+  const u=w*(2*i/count-1),edge=abs(u/w)**12,points=[];
+  let r=-2;
+  for(let j=0;j<=steps;j++){
+   const f=j/steps,h=mix(y,-.15,f*f);
+   while(r<13&&ground(x+dx*r-dz*u,z+dz*r+dx*u)>h)r+=.045;
+   const lift=.23+.28*sin(pi*f)+.07*sin(13*u+f*4);
+   points.push(point(u,h,r+mix(lift,-.17,edge)))
+  }
+  return points
+ }
+ let prev=ribbon(0);
+ for(let i=1;i<=count;i++){
+  const next=ribbon(i),u=w*(2*i/count-1),v=u-2*w/count;
+  const c=blend(0x259abb,0x99f9ff,.54+.25*sin(4*u)+.17*cos(11*u));
+  for(let j=1;j<=steps;j++){
+   const lip=clamp(1-j/6),base=clamp((j-21)/3);
+   const tint=blend(c,0xe2fffa,.72*lip+.61*base),n=[0,1,0];
+   foam.tri(prev[j-1],next[j-1],next[j],tint,n,[v,u,u]);
+   foam.tri(prev[j-1],next[j],prev[j],tint,n,[v,u,v])
+  }
+  if(i===count/2)cascades.push(next[steps]);
+  if(i%2){
+   const [a,,b]=next[steps],r=rand(.34,.69),h=rand(.19,.56),depth=rand(.38,.82);
+   const spray=pick([0xc3ffff,0xe9ffff,0x95ecf4]);
+   foam.ring(a,.025,b,rand(.63,1.25),.042,0xb5faff,24,pi/2);
+   foam.ball(a,0,b,r,h,depth,spray,7,4,.19)
+  }
+  prev=next
  }
 }
 function world(){
  terrain();mountains();town();
  mill(-25,-13,1.84);mill(21,5,1.43);mill(-13,-45,1.15);
  island(-22,21,-53,4);island(35,26,-74,5.5);island(-36,29,-67,2.5);island(15,18,66,6)
- fall(-25,12.4,-5.2,2.25);fall(28,9.75,-10,2.65);
+ for(const args of falls)fall(...args);
  for(let i=0;i<165;i++){
  let x=rand(-39,39),z=rand(-41,43);
  if(abs(x)<10||hypot(x,z-22)<10)continue;

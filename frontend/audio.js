@@ -5,7 +5,8 @@ const gameAudio = (() => {
   const Context = window.AudioContext || window.webkitAudioContext;
   const preference = 'fengjia.sound';
   let enabled = true, entered = false, ctx, master, noise, wind, waves, rainBed, rainLevel = 0;
-  let stride = 0, lastStep = -1, lastHit = -1, nextMix = 0;
+  const streams = [];
+  let lastStep = -1, lastHit = -1, nextMix = 0;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
 
   let scoreEnabled = true, inNight = () => false, scoreBus, echo;
@@ -110,7 +111,7 @@ const gameAudio = (() => {
   }
 
   // Slow independent swells keep the wind and the shore out of sync.
-  function ambience(hz, volume, rate) {
+  function ambience(hz, volume, rate, output = master) {
     const {source, filter} = filteredNoise(hz);
     const swell = ctx.createOscillator(), depth = ctx.createGain();
     const envelope = ctx.createGain(), level = ctx.createGain();
@@ -119,7 +120,7 @@ const gameAudio = (() => {
     envelope.gain.value = .64;
     level.gain.value = volume;
     swell.connect(depth).connect(envelope.gain);
-    filter.connect(envelope).connect(level).connect(master);
+    filter.connect(envelope).connect(level).connect(output);
     source.start(0, Math.random() * 3);
     swell.start();
     return level.gain;
@@ -161,22 +162,32 @@ const gameAudio = (() => {
     play(osc, osc, time, .16, volume, .006);
   }
 
-  function move(distance, surface, altitude, gliding, landed) {
+  function move(touchdown, surface, listener, gliding, landed, yaw, cascades) {
     if (!audible() || !master) return;
     const now = ctx.currentTime;
     if (now >= nextMix) {
       nextMix = now + .12;
       const indoors = surface === 'wood';
       wind.setTargetAtTime(indoors ? .018 : gliding ? .19 : .085, now, .35);
-      waves.setTargetAtTime(indoors ? .002 : .012 + .105 / (1 + Math.max(0, altitude)), now, .6);
+      waves.setTargetAtTime(indoors ? .002 : .012 + .105 / (1 + Math.max(0, listener.y)), now, .6);
+      // The scene loads after login. Allocate a loop per waterfall only once.
+      for (let i = 0; i < cascades.length; i++) {
+        if (!streams[i]) {
+          const pan = ctx.createStereoPanner?.();
+          pan?.connect(master);
+          streams[i] = {pan: pan?.pan, level: ambience(1750, 0, .23 + i * .04, pan || master)};
+        }
+        const [x, y, z] = cascades[i], {pan, level} = streams[i];
+        const dx = x - listener.x, dz = z - listener.z;
+        const distance = Math.hypot(dx, dz, y - listener.y);
+        const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+        pan?.setTargetAtTime(right / Math.max(1, distance), now, .09);
+        level.setTargetAtTime(indoors ? 0 : .23 * Math.max(0, 1 - distance / 26) ** 2, now, .25);
+      }
     }
-    if (surface === 'air') { stride = 0; return; }
-    stride += distance;
+    if (surface === 'air' || (!landed && (!touchdown || now - lastStep < .1))) return;
     const water = surface === 'water';
-    const spacing = water ? 1.65 : surface === 'wood' ? .94 : 1.52;
-    if (!landed && (stride < spacing || now - lastStep < .13)) return;
     lastStep = now;
-    stride = 0;
     const k = (.9 + .2 * Math.random()) * (landed ? 1.55 : 1);
     if (water) {
       rustle(780, 3800, .48, .38 * k, .05);

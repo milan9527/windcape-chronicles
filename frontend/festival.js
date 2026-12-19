@@ -10,7 +10,7 @@ const crossings=[
 ];
 const station=()=>crossings[(encore||festival)-1];
 const festivalActive=()=>stage===5&&!!station()&&!inside&&!trial;
-const skyName=()=>night.value?'星夜':dusk.value?'晚霞':'晴昼';
+const skyName=()=>night.value?'星夜':dusk.value?'晚霞':'白昼';
 function changeSky(sky,persist=true){
  night.value=+(sky==='night');dusk.value=+(sky==='dusk');
  if(persist)try{localStorage.setItem('fj-sky',sky)}catch{}
@@ -227,15 +227,19 @@ function enterPhoto(){
  photoFrame(true)
 }
 function photoFrame(force=false){
- const pose=[yaw,pitch,zoom,view.width,view.height,skyName()].join('/');
+ const pose=[yaw,pitch,zoom,view.width,view.height,skyName(),weather.name].join('/');
  if(!force&&pose===photoPose)return;
  photoPose=pose;
  photoSky.textContent='天色 · '+skyName();
+ const weatherButton=photoBar.querySelector('[data-photo=weather]');
+ weatherButton.hidden=!!inside;
+ weatherButton.textContent='天气 · '+weather.name;
  // Camera recovery ordinarily uses simulation time, which is paused here.
  arm=Infinity;lakeFrame=0;
  positionCamera();festivalScene();present()
 }
 function leavePhoto(){
+ weather.restore();
  ({yaw,pitch,zoom}=photoState);
  if(photoState.sky!==(night.value?'night':dusk.value?'dusk':'day'))changeSky(photoState.sky,false);
  photoState=null;photoBar.hidden=true;
@@ -261,6 +265,7 @@ photoBar.onclick=e=>{
  const k=e.target.dataset.photo;
  if(k==='close')return leavePhoto();
  if(k==='save')return savePhoto();
+ if(k==='weather')weather.cycle(true);
  if(k==='sky')changeSky(night.value?'day':dusk.value?'night':'dusk',false);
  if(k==='near'||k==='far')zoom=clamp(zoom*(k==='near'?.78:1.28),.67,9);
  photoFrame()

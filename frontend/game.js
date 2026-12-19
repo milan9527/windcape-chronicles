@@ -421,7 +421,7 @@ function menu(id){
  }
  if(id==='help'){
  title='风岬纪行 · 操作指南';
- body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(account.player?button('logout','退出登录 · '+account.player):'')
+ body='<p>WASD 移动，拖动画面或按方向键转动视角，滚轮调节远近。轻按 Shift 闪避，按住疾跑。金圈接近红圈时闪避，可立即刷新元素技。贴近陡坡自动攀爬，入水自动游泳。</p><p>空格跳跃，腾空后再按一次展开或收起滑翔翼。靠近金色指引后按 F 互动。主城商业街可与行人交谈，也能从摊位前进店，在八音盒旁按 F 演奏，在柜台按 R 选购，在门口按 F 返回。</p><p>室外按 P 进入或退出特写，特写中按 G 切换表情。数字 1–3 切换伙伴。点击画面或按住 J 打出三连击，第三击「终奏」伤害更高，E 施放元素技，Q 施放爆发。五秒内交替使用不同元素会触发额外伤害。</p><p>M 地图　B 背包　L 手记　Esc 返回</p><p>触屏可用左侧摇杆移动，点按头像和技能图标，拖动空白处转向。</p><p id="performanceStats">'+(recentFps?'近期 '+recentFps+' FPS　P95 '+recentP95+' ms　':'')+(recentGPU?'GPU '+recentGPU.toFixed(1)+' ms　':'')+view.width+' × '+view.height+'　绘制 '+render.info.render.calls+' 次　'+(render.info.render.triangles/10000).toFixed(1)+' 万三角形'+(detail!=='high'?'　自动分辨率 '+Math.round(renderScales[scaleIndex]*100)+'%':'')+'</p><p id="saveStatus">'+progress.status+'</p>'+button('photo','拍照 O')+button('portrait',storedCamera?'返回远景 P':'角色特写 P')+(storedCamera?button('mood','表情 · '+moods[poseIndex]+' G'):'')+button('sky','天色 · '+skyName())+button('weather','天气 · '+weather.name)+button('quality','画质 · '+qualityNames[detail])+button('sound','总音量 · '+gameAudio.label)+button('score','夜曲 · '+gameAudio.scoreLabel)+button('close','继续旅行')+(account.player?button('logout','退出登录 · '+account.player):'')
  }
  if(id==='shop'||id==='challenge'||id==='challengePause'||id==='result'){
  ({title,body}=journeyMenu(id,button))
@@ -496,6 +496,9 @@ $('dim').onclick=e=>{
  else if(k==='sky'){
   changeSky(night.value?'day':dusk.value?'night':'dusk');
   closeMenu();draw();notify('天色 · '+skyName())
+ }
+ else if(k==='weather'){
+  weather.cycle();closeMenu();draw();notify('天气 · '+weather.name)
  }
  else if(k==='quality'){
   nextQuality();draw();menu('help')

@@ -4,7 +4,7 @@
 const gameAudio = (() => {
   const Context = window.AudioContext || window.webkitAudioContext;
   const preference = 'fengjia.sound';
-  let enabled = true, entered = false, ctx, master, noise, wind, waves;
+  let enabled = true, entered = false, ctx, master, noise, wind, waves, rainBed, rainLevel = 0;
   let stride = 0, lastStep = -1, lastHit = -1, nextMix = 0;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
 
@@ -85,6 +85,7 @@ const gameAudio = (() => {
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     wind = ambience(390, .085, .097);
     waves = ambience(1150, .025, .164);
+    rainBed = ambience(3750, 0, .217);
     scoreBus = ctx.createGain();
     scoreBus.gain.value = 0;
     scoreBus.connect(master);
@@ -210,6 +211,11 @@ const gameAudio = (() => {
   window.addEventListener('touchend', wake, true);
   return {
     wake, toggle, note, move, hit,
+    rain(level) {
+      if (!rainBed || level === rainLevel) return;
+      rainLevel = level;
+      rainBed.setTargetAtTime(.135 * level, ctx.currentTime, .35);
+    },
     nightMusic(condition) { inNight = condition; },
     toggleScore() {
       scoreEnabled = !scoreEnabled;

@@ -135,6 +135,7 @@ function present(){
 function renderFrame(){
  render.info.autoReset=false;render.info.reset();
  camera.updateMatrixWorld();
+ weather.update();
  if(!inside){updateMeadow(camera);updateResidentsDetail(camera)}
  if(!inside)for(const house of townHouses)house.update(camera);
  uniforms.rich.value=highQuality?1:0;
@@ -252,9 +253,9 @@ function driftingPetals(){
  geo.setAttribute('phase',new T.InstancedBufferAttribute(new Float32Array(phases),2));
  geo.instanceCount=centers.length/3;
  const petals=new T.Mesh(geo,new T.ShaderMaterial({
-  side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{t:time},
+  side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{t:time,rain},
   vertexShader:`
-  attribute vec3 anchor;attribute vec2 phase;uniform float t;
+  attribute vec3 anchor;attribute vec2 phase;uniform float t,rain;
   varying vec2 p;varying float fade;
   void main(){
    float a=t*phase.y+phase.x*58.;
@@ -264,7 +265,7 @@ function driftingPetals(){
    vec2 s=position.xy*vec2(.67*cos(a*2.),1.)*.047*phase.y;
    v.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*s;
    p=position.xy;
-   fade=smoothstep(.0,.1,min(h,1.-h))*smoothstep(1.,3.,-v.z);
+   fade=(1.-rain)*smoothstep(.0,.1,min(h,1.-h))*smoothstep(1.,3.,-v.z);
    gl_Position=projectionMatrix*v;
   }`,
   fragmentShader:`

@@ -16,6 +16,14 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
         window.requestAnimationFrame=()=>0;
         const connect=AudioNode.prototype.connect;
         AudioNode.prototype.connect=function(target,...args){
+            // Tap the rain bed after its volume control, before the master mix.
+            if(this instanceof BiquadFilterNode && this.frequency.value===3750)
+                window.rainEnvelope=target;
+            if(this===window.rainEnvelope){
+                window.rainMeter=this.context.createAnalyser();
+                rainMeter.fftSize=8192;
+                connect.call(target,rainMeter);
+            }
             if(target instanceof DelayNode){
                 window.scoreMeter=this.context.createAnalyser();
                 scoreMeter.fftSize=8192;
@@ -98,5 +106,17 @@ with (temporary_player() if url.startswith('https://') else nullcontext()) as cr
     assert score_peak('resume') > .001
     page.evaluate("night.value=0")
     assert score_peak('day') < .00001
+    def rain_peak(label):
+        page.evaluate("weather.update()")
+        page.wait_for_timeout(2200)
+        value=page.evaluate("peak(rainMeter)")
+        print(label,round(value,6))
+        return value
+    page.evaluate("weather.cycle()")
+    assert rain_peak('outdoor rain') > .01
+    page.evaluate("enterShop(boutiques[0])")
+    assert .0005 < rain_peak('indoor rain') < .025
+    page.evaluate("leaveShop();weather.cycle()")
+    assert rain_peak('after rain') < .001
     assert not errors, errors
     browser.close()

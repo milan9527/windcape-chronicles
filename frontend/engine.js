@@ -45,6 +45,15 @@ function nextQuality(){
  resize()
 }
 const dusk={value:0},night={value:0};
+const rain={value:0},wet={value:0},clearing={value:0};
+// One overhead depth pass for the whole town. +V points north, toward -Z.
+const roofMap=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024)});
+const roofShader=`
+ uniform sampler2D roof;
+ float shelter(vec2 xz){
+  vec2 at=vec2(xz.x,-xz.y-20.)/160.+.5;
+  return max(0.,99.-140.*texture2D(roof,at).x);
+ }`;
 try{night.value=localStorage.getItem('fj-sky')==='night'?1:0;dusk.value=localStorage.getItem('fj-sky')==='dusk'?1:0}catch{}
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?66:53;camera.updateProjectionMatrix();
@@ -56,7 +65,7 @@ onresize=resize;resize();
 const time={value:0},light=V(-.63,.92,.38).normalize(),shadowCam=new T.OrthographicCamera(-55,55,55,-55,1,190),
  depth=new T.WebGLRenderTarget(2048,2048,{depthTexture:new T.DepthTexture(2048,2048)});
 
-const uniforms={dusk,night,focus:{value:V()},t:time,shadowTex:{value:depth.depthTexture},sunMatrix:{value:new T.Matrix4()},sun:{value:light}};
+const uniforms={dusk,night,rain,wet,roof:{value:roofMap.depthTexture},focus:{value:V()},t:time,shadowTex:{value:depth.depthTexture},sunMatrix:{value:new T.Matrix4()},sun:{value:light}};
 // Only the active character casts into this small sun-aligned map.
 const footCam=new T.OrthographicCamera(-2.25,2.25,2.25,-2.25,.1,14),
  footDepth=new T.WebGLRenderTarget(512,512,{depthTexture:new T.DepthTexture(512,512)}),
@@ -129,7 +138,8 @@ function paint(style){
  varying vec3 localPoint;
  #endif
  varying float finish;varying vec2 coord;varying vec3 norm;varying vec3 color,pos;varying vec4 sh;
- uniform sampler2D leafMap,grain,shadowTex;uniform float t;uniform vec3 focus;uniform mat4 actorMatrix;uniform sampler2D actorMap;uniform float rich,mirrorPass,dusk,night;
+ uniform sampler2D leafMap,grain,shadowTex;uniform float t;uniform vec3 focus;uniform mat4 actorMatrix;uniform sampler2D actorMap;uniform float rich,mirrorPass,dusk,night,rain,wet;
+ ${roofShader}
  uniform vec3 sun;
  #if STYLE==5 || STYLE==8
  uniform sampler2D limestoneMap,oakMap,linenMap,plaqueA,plaqueB,plaqueC;
@@ -250,7 +260,7 @@ function paint(style){
  q.xy-=fuv/2048.;
  float f=mix(mix(sha(q,vec2(0)),sha(q,vec2(1,0)),fuv.x),mix(sha(q,vec2(0,1)),sha(q,vec2(1,1)),fuv.x),fuv.y);
  f+=sha(q,vec2(-.6,.3))+sha(q,vec2(.7,1.6))+sha(q,vec2(1.45,-.6));
- c*=mix(vec3(1.),mix(vec3(.59,.69,.86),vec3(.57,.55,.86),dusk),a*(1.-f*.25));
+ c*=mix(vec3(1.),mix(vec3(.59,.69,.86),vec3(.57,.55,.86),dusk),a*(1.-f*.25)*(1.-rain*.48));
  }
  if(rich>.5 && mirrorPass<.5 && distance(pos,focus)<4.){
   vec3 s=(actorMatrix*vec4(pos,1.)).xyz*.5+.5;
@@ -331,6 +341,21 @@ function paint(style){
    #endif
   #endif
  }
+ if(rain>0.){
+  c*=mix(vec3(1.),vec3(.67,.78,.91)+night*.105,rain);
+  haze=mix(haze,mix(vec3(.68,.79,.89),vec3(.163,.236,.39),night),rain);
+  fog=1.-(1.-fog)*exp(-.011*rain*max(0.,d-4.));
+ }
+ #if STYLE==5 || STYLE==6
+ if(wet>0. && norm.y>.72 && pos.y+.16>=shelter(pos.xz)){
+  // Broken patches of water reflect more sky at grazing angles.
+  vec2 film=texture2D(grain,pos.xz*.074).rg;
+  float pool=wet*smoothstep(.37,.65,film.x+.22*(film.y-.5))*smoothstep(.72,.96,norm.y);
+  float grazing=1.-abs(normalize(cameraPosition-pos).y);
+  vec3 sheen=mix(mix(vec3(.76,.885,1.),vec3(.98,.72,.65),dusk),vec3(.25,.43,.76),night);
+  c=mix(c*(1.-.16*wet),sheen,pool*(.075+.51*grazing*grazing));
+ }
+ #endif
  gl_FragColor=vec4(mix(c,haze,fog),1.);
  }`});
 }
@@ -402,6 +427,14 @@ function bake(leaves){
  shadowLeaves=leaves;
  scene.traverse(o=>{o.layers.enable(4);o.layers.enable(2)});
  shadowCam.layers.set(4);
+ const top=new T.OrthographicCamera(-80,80,80,-80,1,141);
+ top.position.set(0,100,-20);top.up.set(0,0,-1);top.lookAt(0,0,-20);
+ top.layers.set(4);
+ leaves.visible=false;
+ scene.overrideMaterial=new T.MeshBasicMaterial({side:T.DoubleSide});
+ render.setRenderTarget(roofMap);render.render(scene,top);render.setRenderTarget(null);
+ scene.overrideMaterial.dispose();scene.overrideMaterial=null;
+ leaves.visible=true;
  refreshLight()
 }
 function refreshLight(){
@@ -425,9 +458,9 @@ function refreshLight(){
 function atmosphere(){
  const tex=new T.TextureLoader().load(cloudImage);tex.wrapS=T.RepeatWrapping;
  let sky=new T.Mesh(new T.SphereGeometry(340,48,30),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{dusk,night,sun:uniforms.sun,clouds:{value:tex},t:time,grain:uniforms.grain,rich:uniforms.rich},
+ side:T.BackSide,depthWrite:false,uniforms:{dusk,night,rain,clearing,sun:uniforms.sun,clouds:{value:tex},t:time,grain:uniforms.grain,rich:uniforms.rich},
  vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D clouds,grain;uniform float t,rich,dusk,night;uniform vec3 sun;
+ fragmentShader:`varying vec3 dir;uniform sampler2D clouds,grain;uniform float t,rich,dusk,night,rain,clearing;uniform vec3 sun;
  // Sample a wind-advected cloud layer with fine erosion around the contours.
  // Sparse stars on a stereographic projection, with independent twinkle phases.
  float stars(vec2 p){
@@ -495,6 +528,21 @@ function atmosphere(){
  c+=vec3(.98,.79,.56)*smoothstep(.99925,.99956,s)*(1.-.84*v.a);
  c+=mix(vec3(.94,.74,.48),vec3(1.,.51,.16),dusk)*(.16*pow(s,9.)+.31*pow(s,100.)+pow(s,800.))*(1.-.73*v.a);
  }
+ if(rain>0.){
+  vec2 drift=u.xz/(h+.17)*.085+vec2(-.006,.001)*t;
+  float cloud=texture2D(grain,drift).x+.34*(texture2D(grain,drift*2.87).y-.5);
+  vec3 storm=mix(vec3(.75,.845,.925),vec3(.26,.383,.554),smoothstep(.0,.67,h));
+  storm+=(cloud-.5)*smoothstep(.0,.27,h)*.42;
+  storm+=vec3(.22,.105,.055)*dusk*pow(s,4.);
+  c=mix(c,storm*mix(vec3(1.),vec3(.19,.26,.39),night),rain*.94);
+ }
+ if(clearing>0. && night<.5){
+  float band=(dot(u,normalize(vec3(.045,-.566,-1.)))-.738)*57.;
+  vec3 color=exp(-2.8*pow(abs(vec3(band)-vec3(-.63,.06,.69)),vec3(2.)));
+  float glow=exp(-band*band*.65);
+  // Preserve colour even against sunlit clouds.
+  c=mix(c,vec3(.53)+.65*color,clearing*smoothstep(.035,.18,h)*.62*glow);
+ }
  gl_FragColor=vec4(c,1.);}`
  }));sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky);sky.layers.enable(2)
  // Distance below sea level provides a continuous shelf even along irregular shores.
@@ -506,7 +554,7 @@ function atmosphere(){
  shelf.minFilter=shelf.magFilter=T.LinearFilter;shelf.needsUpdate=true;
  let ocean=new T.Mesh(new T.PlaneGeometry(600,600),new T.ShaderMaterial({
  uniforms:{...uniforms,shelf:{value:shelf}},vertexShader:`varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
- fragmentShader:`varying vec3 pos;uniform float t;uniform sampler2D grain,shelf,shadowTex,reflection;uniform mat4 reflected;uniform float rich,reflectReady,dusk,night;uniform vec3 sun;uniform mat4 sunMatrix;
+ fragmentShader:`varying vec3 pos;uniform float t;uniform sampler2D grain,shelf,shadowTex,reflection;uniform mat4 reflected;uniform float rich,reflectReady,dusk,night,rain;uniform vec3 sun;uniform mat4 sunMatrix;
  void main(){
  vec3 view=cameraPosition-pos;
  float d=length(view),f=pow(1.-abs(view.y)/d,3.);
@@ -541,7 +589,12 @@ function atmosphere(){
  float glint=max(0.,dot(reflect(-normalize(view),ripple),sun));
  float lit=step(q.z-.001,texture2D(shadowTex,q.xy).x);
  c+=mix(vec3(1.,.99,.87),vec3(1.,.64,.24),dusk)*lit*(.32*pow(glint,65.)+1.45*pow(glint,580.));
- c=mix(c,mix(mix(vec3(.78,.917,1.),vec3(.89,.592,.674),dusk),vec3(.19,.255,.435),night),smoothstep(25.,156.,d));gl_FragColor=vec4(c,1.);}`
+ c=mix(c,mix(mix(vec3(.78,.917,1.),vec3(.89,.592,.674),dusk),vec3(.19,.255,.435),night),smoothstep(25.,156.,d));
+ if(rain>0.){
+  vec3 mist=mix(vec3(.68,.79,.89),vec3(.163,.236,.39),night);
+  c=mix(c,mix(c*vec3(.63,.73,.85)+vec3(.06,.064,.08),mist,smoothstep(9.,110.,d)),rain);
+ }
+ gl_FragColor=vec4(c,1.);}`
  }));ocean.rotation.x=-pi/2;scene.add(ocean)
 }
 function softTexture(mode){

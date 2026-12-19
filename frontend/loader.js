@@ -10,7 +10,7 @@ const dyes=[null,
 ];
 const portraits=new T.TextureLoader().load(facePaint),lids=new T.TextureLoader().load(blinkPaint),buffers=new Map();
 function complexion(id){
- return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{night,voice:{value:0},mood:{value:new T.Vector3()},focus:{value:0},dusk,sun:uniforms.sun,clock:time,phase:{value:id*1.31},features:{value:[0,1,-1,.3,-.45,-.6,.62][id]},closed:{value:lids},portrait:{value:portraits},hue:{value:rgb([0x00e7ee,0xff6732,0xb077ff,0x4ca5ff,0x4bfadc,0xffbc6b,0xffa337][id])}},
+ return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{night,rain,voice:{value:0},mood:{value:new T.Vector3()},focus:{value:0},dusk,sun:uniforms.sun,clock:time,phase:{value:id*1.31},features:{value:[0,1,-1,.3,-.45,-.6,.62][id]},closed:{value:lids},portrait:{value:portraits},hue:{value:rgb([0x00e7ee,0xff6732,0xb077ff,0x4ca5ff,0x4bfadc,0xffbc6b,0xffa337][id])}},
  vertexShader:`
  varying vec2 st;varying vec3 n,eye;
  void main(){
@@ -20,7 +20,7 @@ function complexion(id){
    n=mat3(modelMatrix)*normal;
    gl_Position=projectionMatrix*viewMatrix*p;
  }`,fragmentShader:`
- varying vec2 st;varying vec3 n,eye;uniform sampler2D portrait,closed;uniform vec3 mood;uniform float clock,phase,features,focus,voice,dusk,night;uniform vec3 sun;uniform vec3 hue;
+ varying vec2 st;varying vec3 n,eye;uniform sampler2D portrait,closed;uniform vec3 mood;uniform float clock,phase,features,focus,voice,dusk,night,rain;uniform vec3 sun;uniform vec3 hue;
  void main(){
    float blink=1.-smoothstep(.034,.104,abs(mod(clock+phase,4.73)-3.16));
    blink=max(blink,max(mood.x,mood.z*smoothstep(.48,.52,st.x)));
@@ -50,6 +50,7 @@ function complexion(id){
    c+=vec3(.014,.023,.038)*iris;
    c*=mix(vec3(1.),vec3(.91,.826,.967),night);
    c*=mix(vec3(1.),vec3(1.02,.88,.89)+vec3(.10,.052,.01)*max(0.,dot(normalize(n),sun)),dusk);
+   c*=mix(vec3(1.),vec3(.94,.97,1.025),rain);
    gl_FragColor=vec4(c*mix(vec3(1.,1.,1.),vec3(.97,.81,.86),edge),1.);
  }`})
 }
@@ -72,7 +73,7 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
    base=col;local=rest;ramp=dye;finishMap=vec2(floor(surface/64.)/3.,mod(surface,64.)/63.);
    gl_Position=projectionMatrix*viewMatrix*p;
  }`,fragmentShader:`
- uniform vec3 sun;uniform float dusk,night;
+ uniform vec3 sun;uniform float dusk,night,rain;
  varying vec3 base,n,local,eye;varying float ramp;varying vec2 finishMap;
  void main(){
    vec3 v=normalize(eye),m=normalize(n);
@@ -115,6 +116,8 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
    c*=mix(vec3(1.),mix(vec3(.89,.8,.97),vec3(1.17,.91,.72),key),dusk);
    if(night>.5)c=c*vec3(.64,.72,.96)+rim*vec3(.18,.44,.68)*(.29+.71*key);
    c+=vec3(.43,.19,.06)*dusk*rim*max(0.,nl);
+   c*=mix(vec3(1.),vec3(.83,.91,.99),rain);
+   c+=vec3(.09,.155,.19)*rain*rim;
    gl_FragColor=vec4(c,1.);
  }`});
 function asset(name,parent,id=0){

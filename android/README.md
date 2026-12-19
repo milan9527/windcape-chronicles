@@ -24,13 +24,3 @@ bash android/build.sh
 默认输出为 `android/out/Fengjia-1.3.0.apk`。脚本合并 frontend 和 android/mobile，在临时目录编译、对齐并签名，最后打印验签结果和 SHA-256。支持用 ANDROID_JAR、BUILD_TOOLS 和 ANDROID_RUNNER 指定平台文件、工具目录和本地二进制执行器。
 
 首次构建会在 `~/.local/share/fengjia-android` 创建私有签名文件 release.p12 和 pass，也可通过 FENGJIA_KEYS 指定目录。请单独安全备份并限制访问权限。源码包不含签名密钥。覆盖安装需使用原签名密钥，发新版时请递增 AndroidManifest.xml 的 versionCode 并同步版本名和输出文件名。使用新密钥自行编译的版本无法直接覆盖已发布的安装包。
-
-## 回归测试
-
-`android/test.py` 使用 Playwright Chromium 触控模拟读取 APK 资源，并连接线上 API。它通过 infra/test_player.py 创建一次性测试账号，结束时删除该账号。仅在具备对应 AWS 管理权限的环境运行。需要 Python 3、Playwright、Chromium、AWS CLI 和对应区域配置，可用 CHROMIUM_PATH 指定 Chromium 路径。
-
-```sh
-PYTHONPATH=infra python3 android/test.py android/out/Fengjia-1.3.0.apk
-```
-
-脚本手动推进游戏逻辑，检查登录、控件布局、移动、镜头、攻击、音频、暂停和存档重载，并在 APK 同目录输出截图。它无法验证 Android 的原生生命周期、真实帧率和发热。发布前请在真机检查安装、键盘避让、刘海屏、系统返回手势、后台恢复和长时间游玩。

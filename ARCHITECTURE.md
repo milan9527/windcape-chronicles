@@ -1,0 +1,57 @@
+# 系统架构 · Windcape Chronicles
+
+[项目首页](README.md) · [游戏设计](DESIGN.md) · [部署与管理](OPERATIONS.md)
+
+浏览器负责场景渲染、角色移动、战斗和任务推进。后端负责身份验证、会话管理和存档读写。游戏运行时由浏览器逐帧计算，网络请求集中在登录、读取进度和保存时。
+
+## AWS 部署与请求路径
+
+![浏览器通过 CloudFront 访问私有 S3。API 请求通过 API Gateway 和 VPC Link 到达 ECS 服务，由服务读写 DynamoDB](docs/architecture.svg)
+
+- **网页与资源**　CloudFront 的默认行为指向私有 S3 桶。源访问控制（OAC）使用 SigV4 签署回源请求，桶策略将读取权限授予指定分配。浏览器从同一域名加载页面、脚本、贴图和模型。
+- **玩家请求**　`/api/*` 关闭缓存。CloudFront 将请求转发到 API Gateway HTTP API，并附加由 Secrets Manager 管理的 `X-Origin-Key`。后端校验回源标头，玩家身份另由会话确定。
+- **服务发现**　API Gateway 通过 Cloud Map 查询可用的任务地址，经 VPC Link 连接 ECS Fargate 上的 Gunicorn 和 Flask。任务安全组仅允许来自 VPC Link 安全组的 8080 端口入站流量。任务通过公有 IPv4 出站。
+- **持久化**　任务使用 IAM 角色访问 DynamoDB。玩家凭据摘要、会话和进度保存在表中，替换容器后仍可读取。
+
+对应的 CloudFormation 模板为 [基础资源](infra/base.yml)、[应用服务](infra/service.yml) 和 [站点入口](infra/edge.yml)。部署顺序和账号命令见[部署与管理](OPERATIONS.md)。
+
+## 游戏运行时
+
+| 职责 | 源码入口 | 主要工作 |
+| --- | --- | --- |
+| 玩法与界面 | [game.js](frontend/game.js)、[ui.js](frontend/ui.js)、[journey.js](frontend/journey.js)、[festival.js](frontend/festival.js) | 输入、战斗、任务切换、过场、旅行手记与旋律交互 |
+| 场景与空间 | [world.js](frontend/world.js)、[places.js](frontend/places.js)、[quarter.js](frontend/quarter.js)、[market.js](frontend/market.js)、[space.js](frontend/space.js) | 布置建筑与植被，生成街区和室内，计算移动和镜头碰撞 |
+| 角色 | [loader.js](frontend/loader.js)、[actors.js](frontend/actors.js) | 读取网格、构建骨架、更新动作和表情 |
+| 图形 | [engine.js](frontend/engine.js)、[art.js](frontend/art.js)、[sky.js](frontend/sky.js)、[weather.js](frontend/weather.js) | WebGL 渲染、材质、光照、天气和后期处理 |
+| 音频 | [audio.js](frontend/audio.js) | 用 Web Audio 混合环境声、脚步、音乐和交互反馈 |
+| 联网 | [login.js](frontend/login.js)、[save.js](frontend/save.js)、[app.py](backend/app.py) | 登录、会话恢复、进度同步和冲突处理 |
+
+### Blender 与浏览器的分工
+
+| 制作来源 | 交付给浏览器的内容 |
+| --- | --- |
+| [build.py](art/build.py) 与 [city.py](art/city.py) 生成 `Windcape.blend` | [models.js](frontend/models.js) 包含角色分件、城门和花店建筑网格 |
+| [market.py](art/market.py) 生成 `Market.blend` | [market-data.js](frontend/market-data.js) 提供三座店铺外部模型和烘焙到顶点颜色的环境遮蔽 |
+| 浏览器运行时 | 生成地形、桥梁、植被、天空和店铺内部，放置模型、碰撞体和交互点 |
+
+Blender 的 Cycles 用于离线预览。实际游戏使用随项目分发的 [Three.js](frontend/lib/LICENSE) 实时绘制。三名队员共用基础模型，加载时创建 22 根骨骼，运行时通过配色、发饰和动作区分角色。修改模型后需重新导出，具体命令见[模型构建](OPERATIONS.md#blender-资产和渲染)。
+
+精细画质包含动态投影、湖面倒影、环境光遮蔽、特写景深、抗锯齿、柔光和描边。流畅与自动模式按近期帧率和帧间隔调整渲染分辨率。远景模型简化只减少绘制量，仍需加载完整资源。
+
+天气系统用一张 1024 × 1024 的俯视深度图记录最高一层静态遮挡。雨线、落点和石面反光据此判断是否露天。动态物体和多层空间内的风雨流动没有单独模拟。
+
+## 会话与云存档
+
+| 请求 | 行为 |
+| --- | --- |
+| `POST /api/login`、`GET /api/session` | 验证账号或恢复会话，返回当前玩家与会话标识 |
+| `GET /api/save` | 读取存档 `state` 和修订号 `revision` |
+| `PUT /api/save` | 校验会话、数据结构和修订号，条件写入成功后返回新修订号 |
+| `POST /api/migrate` | 将旧版进度一次性导入空账号 |
+| `POST /api/logout` | 注销当前会话 |
+
+每个账号同时保留一个有效会话，有效期为 12 小时。重新登录、重置密码或停用账号都会使旧会话失效。连续输错五次密码会锁定五分钟。客户端使用会话 Cookie 和 `X-Session` 区分登录状态与当前页面所属的会话。
+
+游戏每五秒检查进度变化，在关键事件发生时也会发起保存。云端保存任务阶段、位置、队伍状态、敌人、宝箱、物品、购买记录、试炼最佳成绩和夜航进度。画质、音效和天气偏好保留在本机。
+
+当写入响应丢失时，客户端会对照云端修订号和存档快照判断是否已写入。会话失效（`401`）或修订号冲突（`409`）时停止旧页面写入，避免覆盖其他页面的新进度。重新登录或刷新后以云端进度继续。

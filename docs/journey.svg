@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="406" viewBox="0 0 960 406" role="img" aria-labelledby="title desc">
+  <title id="title">潮音之城 · 旅程与解锁</title>
+  <desc id="desc">从落花坡前往桥头，唤醒引潮铃后入城战斗，敲响潮音钟。归航后解锁探索、试炼与夜航。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8 2 4Z" fill="#19776f"/></marker>
+    <style>
+      text {font-family:Arial,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;text-anchor:middle;fill:#183752}
+      .heading {font-size:25px;font-weight:700}
+      .detail {font-size:19px;fill:#38536a}
+      .label {font-size:18px;fill:#116a65;font-weight:600}
+      .line {stroke:#19776f;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+      .paper {fill:white;stroke:#bed4da}
+      .sea {fill:#d9f2e9;stroke:#73beb4}
+      .gold {fill:#fff0cf;stroke:#deac56}
+    </style>
+  </defs>
+  <rect width="960" height="406" rx="20" fill="#f1f7f8"/>
+  <path fill="#d79133" d="M31 26l8 9-8 9-8-9Z"/>
+  <text x="51" y="42" class="heading" style="text-anchor:start">主线旅程</text>
+  <g transform="translate(24 64)">
+    <rect width="204" height="96" rx="15" class="paper" stroke-width="1.5"/>
+    <text x="102" y="40" class="heading">落花坡</text>
+    <text x="102" y="73" class="detail">与守钟人阿禾交谈</text>
+  </g>
+  <g transform="translate(260 64)">
+    <rect width="204" height="96" rx="15" class="paper" stroke-width="1.5"/>
+    <text x="102" y="40" class="heading">白石桥头</text>
+    <text x="102" y="73" class="detail">退敌并唤醒引潮铃</text>
+  </g>
+  <path class="line" d="M229 112H256"/>
+  <g transform="translate(496 64)">
+    <rect width="204" height="96" rx="15" class="paper" stroke-width="1.5"/>
+    <text x="102" y="40" class="heading">城中市集</text>
+    <text x="102" y="73" class="detail">击败寂潮之灵</text>
+  </g>
+  <path class="line" d="M465 112H492"/>
+  <g transform="translate(732 64)">
+    <rect width="204" height="96" rx="15" class="gold" stroke-width="1.5"/>
+    <text x="102" y="40" class="heading">潮音钟</text>
+    <text x="102" y="73" class="detail">敲钟引船归航</text>
+  </g>
+  <path class="line" d="M701 112H728"/>
+  <path fill="#d79133" d="M31 206l8 9-8 9-8-9Z"/>
+  <text x="51" y="222" class="heading" style="text-anchor:start">归航后开放</text>
+  <path d="M834 161V248H168" stroke="#19776f" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+  <path class="line" d="M168 247V278"/>
+  <g transform="translate(24 282)">
+    <rect width="288" height="96" rx="15" class="sea" stroke-width="1.5"/>
+    <text x="144" y="40" class="heading">群岛探索</text>
+    <text x="144" y="73" class="detail">开启全部传送点 · 八只宝箱</text>
+  </g>
+  <path class="line" d="M480 247V278"/>
+  <g transform="translate(336 282)">
+    <rect width="288" height="96" rx="15" class="sea" stroke-width="1.5"/>
+    <text x="144" y="40" class="heading">潮音试炼</text>
+    <text x="144" y="73" class="detail">限时 90 秒 · 挑战最佳用时</text>
+  </g>
+  <path class="line" d="M792 247V278"/>
+  <g transform="translate(648 282)">
+    <rect width="288" height="96" rx="15" class="sea" stroke-width="1.5"/>
+    <text x="144" y="40" class="heading">星灯夜航</text>
+    <text x="144" y="73" class="detail">三段风铃曲 · 星灯挂饰</text>
+  </g>
+</svg>

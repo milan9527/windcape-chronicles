@@ -47,11 +47,12 @@ function treasureGoal(){
 }
 
 // A separate encounter keeps the campaign's defeated boss out of the save.
-enemy(0,-43,true);
+enemy(0,-8,true);
 const challenger=foes[3];
-challenger.trial=true;
+challenger.trial=true;challenger.home.y=tideFloor;
 challenger.bar.firstChild.nodeValue='寂潮回响';
 const seconds=ms=>(ms/1000).toFixed(2)+' 秒';
+let trialReport='';
 function journeyMenu(id,button){
  if(id==='shop'){
   const i=boutiques.indexOf(inside),[name,price,description]=stock[i],reason=unavailable(i);
@@ -60,25 +61,29 @@ function journeyMenu(id,button){
  }
  if(id==='challengePause')return {title:'试炼暂停',body:'<p>进度已暂停。退出后将恢复挑战前的队伍状态。</p>'+button('close','继续')+button('retire','结束挑战')};
  return {title:id==='result'?resultTitle:'潮音试炼 · 寂潮回响',
-  body:'<p>在 90 秒内击败寂潮回响。切换伙伴触发连携，红圈亮起时闪避。离开广场将结束挑战。</p>'+
+  body:(id==='result'?trialReport:'<p>在 90 秒内击败寂潮回响。红色区域会造成伤害，回潮时靠近首领或退到外圈。越过云上乐台的金色边界将结束挑战。</p><p>连携、第三段普攻和完美闪避都能积累音符。集满三音打断攻击，首领在 2.6 秒内受到额外 50% 伤害。</p>')+
   '<p>全队满血入场，技能全部就绪。结束时恢复原状，仅记录最佳用时。</p><p>个人最佳　'+(bestMs?seconds(bestMs):'尚未完成')+'</p>'+
   button('start',id==='result'?'再次挑战':'开始试炼')+button('close','返回广场')}
 }
 function startTrial(){
  if(stage!==5||trial||inside||dist(bell)>=2.65)return;
  closeMenu();progress.save();
- trial={start:t,position:P.clone(),hp,idx,ecd:[...ecd],qcd:[...qcd],yaw,pitch,face,stamina};
- Object.assign(challenger,{hp:20000,maxhp:20000,timer:1.6,aura:-1,until:0});
+ trial={breaks:0,hits:0,dodges:0,start:t,position:P.clone(),hp,idx,ecd:[...ecd],qcd:[...qcd],yaw,pitch,face,stamina};
+ Object.assign(challenger,{hp:20000,maxhp:20000,aura:-1,until:0});
+ if(!tideStage)tideStage=buildTideStage(challenger.home);
+ tideStage.visible=true;resetTide(challenger);
  challenger.p.copy(challenger.home);
  action=null;hit=dash=0;hp=[...hpMax];ecd.fill(0);qcd.fill(0);
- teleport(0,-35);updateEnemies(0)
+ teleport(challenger.home.x,challenger.home.z+8);updateEnemies(0)
 }
 function finishTrial(won){
  if(!trial)return;
  const elapsed=Math.min(90000,Math.round((t-trial.start)*1000)),record=won&&(!bestMs||elapsed<bestMs);
+ trialReport='<p>破奏 '+trial.breaks+' 次　完美闪避 '+trial.dodges+' 次　受击 '+trial.hits+' 次</p>'+
+  (record&&bestMs?'<p>比个人最佳快了 '+seconds(bestMs-elapsed)+'</p>':'');
  if(record)bestMs=elapsed;
  resultTitle=won?(record?'新纪录 · ':'挑战成功 · ')+seconds(elapsed):'试炼结束';
- const saved=trial;trial=null;challenger.hp=0;
+ const saved=trial;trial=null;challenger.hp=0;tideStage.visible=false;battleView=0;
  hp=saved.hp;select(saved.idx);hit=dash=0;
  for(let i=0;i<3;i++){ecd[i]=saved.ecd[i];qcd[i]=saved.qcd[i]}
  teleport(saved.position.x,saved.position.z);
@@ -91,7 +96,7 @@ function updateJourney(){
  if(mapPin&&!trial&&!inside&&!mapPin.chest&&dist(mapPin.point)<2.4){
   notify('已抵达 · '+mapPin.name);mapPin=null
  }
- if(trial&&(t-trial.start>=90||dist(challenger.home)>17))return finishTrial(false);
+ if(trial&&(t-trial.start>=90||dist(challenger.home)>tideRadius))return finishTrial(false);
  if(!hit&&buffered){
   const pending=buffered;buffered=null;
   if(pending.until>=t)cast(pending.type)
@@ -119,10 +124,12 @@ function updateGuide(distanceText){
  combat.hidden=!trial&&!f?.boss;
  if(!combat.hidden){
   const enemy=trial?challenger:f;
-  combat.textContent=(trial?'寂潮回响　'+Math.ceil(90-t+trial.start)+' 秒':'寂潮之灵')+'　'+Math.ceil(100*enemy.hp/enemy.maxhp)+'%';
+  const phase=enemy.hp<=enemy.maxhp*.5?'涨潮':'初潮';
+  hudText($('notes'),enemy.stun>0?'破奏':('◆'.repeat(enemy.notes)+'◇'.repeat(3-enemy.notes)));
+  hudText($('bossTitle'),phase+'　'+(trial?'寂潮回响　'+Math.ceil(90-t+trial.start)+' 秒':'寂潮之灵')+'　'+Math.ceil(100*enemy.hp/enemy.maxhp)+'%');
   combat.style.setProperty('--remaining',100*enemy.hp/enemy.maxhp+'%')
  }
- let danger=foes.some(m=>alive(m)&&m.warning.visible&&dist(m.p)<(m.boss?4.7:2.8));
+ let danger=foes.some(m=>alive(m)&&dangerAt(m));
  guide.classList.toggle('danger',danger);
  if(inside){
   title=inside.name;distanceText='店内';
@@ -130,7 +137,7 @@ function updateGuide(distanceText){
   if(!action)hint=P.z<1.1?'向后走到门口返回街道':'向前走到柜台选购'
  }else if(trial){
   title='潮音试炼';
-  instruction='击败寂潮回响，留在广场内';
+  instruction='击败寂潮回响，留在金线内';
   distanceText='最佳　'+(bestMs?seconds(bestMs):'未完成')
  }else if(stage===5){
   const count=chests.filter(c=>c.taken).length;
@@ -145,11 +152,14 @@ function updateGuide(distanceText){
   const d=dist(f.p);
   if(d<10)$('target').hidden=true;
   if(danger)hint=touchControls?'金圈接近红圈时点按疾跑 · 刷新元素技':'金圈接近红圈时按 Shift 闪避 · 刷新元素技';
-  else if(trial&&dist(challenger.home)>13)hint='即将离开试炼范围，请返回广场';
   else if(d>=13)hint='靠近目标进入攻击范围';
   else if(d>=8)hint=touchControls?'进入爆发范围 · 点按大招':'进入爆发范围 · Q 施放爆发';
   else if(f.aura===idx&&f.until>t)hint=touchControls?'切换伙伴并攻击，触发连携':'按 1 / 2 / 3 切换伙伴，攻击触发连携';
   else hint=touchControls?'按住攻击连击 · 切换伙伴触发连携':'按住 J 连击　·　E 元素技　·　Q 爆发'
+ }
+ if(trial||f?.boss){
+  const enemy=trial?challenger:f;
+  hint=trial&&dist(enemy.home)>13&&!enemy.move?'接近金线，请向乐台中央移动':tideHint(enemy)
  }
  hudText($('questName'),title);
  hudText($('instruction'),instruction);

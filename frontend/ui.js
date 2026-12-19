@@ -58,7 +58,15 @@ function pickDestination(e){
 }
 function mapDraw(id){
  let full=id==='atlas',ctx=$(id).getContext('2d'),s=full?atlasScale:6.9,w=$(id).width/2,u=full?0:(streetReturn||P).x,v=full?atlasCenter:(streetReturn||P).z;
- ctx.save();ctx.translate(w,w);ctx.fillStyle='#3289ad';ctx.fillRect(-w,-w,w*2,w*2);ctx.drawImage(chart,(-64-u)*s,(-90-v)*s,128*s,160*s);
+ ctx.save();ctx.translate(w,w);
+ if(!full&&trial){
+  u=challenger.home.x;v=challenger.home.z;s=(w-13)/tideRadius;
+  drawTideMap(ctx,w,s,challenger);
+  marker(challenger.p.x,challenger.p.z,'#be76df','M0 -1.3L1 0L0 1.3L-1 0Z',15);
+  marker(P.x,P.z,'#05d9ca','M0 -1.3L.85 .9L0 .5L-.85 .9Z',18,-yaw);
+  ctx.restore();return
+ }
+ ctx.fillStyle='#3289ad';ctx.fillRect(-w,-w,w*2,w*2);ctx.drawImage(chart,(-64-u)*s,(-90-v)*s,128*s,160*s);
  function marker(x,z,c,shape,r,angle=0,edge=false){
  x=(x-u)*s;z=(z-v)*s;
  let k=edge?min(1,128/hypot(x,z)):1;ctx.save();ctx.translate(x*k,z*k);ctx.rotate(angle);ctx.scale(r,r);ctx.fillStyle=c;ctx.lineWidth=.22;ctx.strokeStyle='#fffbeb';ctx.shadowColor='#213247';ctx.shadowBlur=5;

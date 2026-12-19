@@ -155,3 +155,10 @@ body.cinema :is(#hud,#labels,#notice,#flash){visibility:hidden!important}
 #attack[data-chain]:not([data-chain="0"])::after{content:"◆ ◇ ◇";position:absolute;bottom:98%;left:0;width:100%;font-size:15rem;line-height:1.5;color:#fff3bc;text-shadow:0 1px 3px #1f1f44,0 0 6px #fa9e46;white-space:nowrap}
 #attack[data-chain="2"]::after{content:"◆ ◆ ◇" !important}
 #attack[data-chain="3"]::after{content:"◆ ◆ ◆" !important;color:#fff}
+#notes{margin-left:12rem;color:#ffdb86;letter-spacing:2rem;text-shadow:0 0 7rem #efa838}
+@media(max-aspect-ratio:1/1){
+ #hud:has(#combat:not([hidden])) #objective{display:none}
+ #combat{top:182rem;font-size:16rem;padding:6rem 14rem}
+ #combat:not([hidden])+#guide{bottom:24%;padding:7rem 14rem;width:max-content;max-width:94vw;font-size:16rem}
+ #hud:has(#combat:not([hidden]))~#notice{top:224rem}
+}

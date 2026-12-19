@@ -77,9 +77,10 @@ function enemy(x,z,boss){
  g.mesh(root,2);root.scale.setScalar(size);glow(root,0,0,.62,1.76,0xff2277,.57);
  let p=at(x,z),bar=document.createElement('div');bar.className='enemy';$('labels').append(bar);
  bar.innerHTML=(boss?'寂潮之灵':'噬音灵')+'<i></i>';let maxhp=boss?6300:1380;
- let warning=new Geo().ring(0,0,0,boss?4.7:2.8,.12,0xff472b,56,pi/2).mesh();
- new Geo().ring(0,.018,0,boss?4.7:2.8,.084,0xffcf57,56,pi/2).mesh(warning,2);
+ let warning=boss?tideMarker():new Geo().ring(0,0,0,2.8,.12,0xff472b,56,pi/2).mesh();
+ if(!boss)new Geo().ring(0,.018,0,2.8,.084,0xffcf57,56,pi/2).mesh(warning,2);
  const foe={p,home:p.clone(),root,bar,boss,hp:maxhp,maxhp,size,timer:2,warning,shadow:blob(2.8*size),aura:-1,until:0};
+ if(boss)crown(foe);
  foes.push(foe);solid.follow("foe",p,size*.55,size*1.91,()=>alive(foe))
 }
 enemy(-2.5,2,false);enemy(3.5,3,false);enemy(0,-43,true);
@@ -169,21 +170,43 @@ function cast(type){
  let value=(q?1250:e?540:[0,146,168,228][comboStep])+(idx===1?62:0)+bonus;
  let text=reaction?['','焰旋 ','风雷 ','爆鸣 '][who+m.aura]:'';
  if(comboStep===3)text='终奏 '+text;
+ if(m.boss){
+  m.flinch=1;
+  if(m.stun>0)value=Math.round(value*1.5);
+  else if(value<m.hp&&(reaction||comboStep===3))resonance(m)
+ }
  m.aura=who;m.until=t+5;m.hp-=value;
  gameAudio.hit();damage(m.root.position.clone().add(V(0,1,0)),text+value,a.color);pulse(m.p,a.lil,m.hp<=0?3:e?1.7:.94);
  if(m.hp<=0){if(m.trial)return finishTrial(true);coins+=m.boss?290:60;fruit++;music(8,12)}
  }
  if((stage===1||stage===3)&&!nearest())advance()
 }
+function resolveStrike(f,danger){
+ if(f.evadeUntil>0&&f.evadeUntil>=t){
+  f.evadeUntil=0;ecd[idx]=0;music(7,12);notify('完美闪避 · 元素技就绪');pulse(P,team[idx].lil,2.1);
+  if(f.boss){if(f.trial)trial.dodges++;resonance(f)}
+ }else if(danger&&dash<=0){
+ if(f.trial)trial.hits++;
+ hp[idx]=max(0,hp[idx]-(f.boss?660:280));tone(-16,.37);$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,170);
+ if(hp[idx]<=0){
+ let j=hp.findIndex(h=>h>0);if(j>=0){select(j);notify('队友接替出战')}
+ else if(trial)return finishTrial(false);
+ else{hp=[...hpMax];teleport(0,22);notify('全队已在落花坡复苏')}
+ }
+ }
+}
 function updateEnemies(dt){
  for(let f of foes){
  let {root,bar,p,boss,size,warning}=f;
  root.visible=f.shadow.visible=alive(f);bar.hidden=true;warning.visible=false;
  if(!alive(f)){bar.hidden=true;continue}
- let d=dist(p),r=boss?4.7:2.8;
- if(d<14){
+ let d=dist(p),r=2.8;
+ if(boss&&(d<14||f.trial||f.move)){
+  updateTide(f,dt,d);
+  if(!alive(f))return
+ }else if(d<14){
  if(d>r*.68&&f.timer>.8&&dist(f.home)<15){
- let step=min(dt*(boss?2.3:1.72),d)/d;p.y=solid.moveBody(p,(P.x-p.x)*step,(P.z-p.z)*step,size*.56,size*1.68)
+ let step=min(dt*1.72,d)/d;p.y=solid.moveBody(p,(P.x-p.x)*step,(P.z-p.z)*step,size*.56,size*1.68)
  }
  const previous=f.timer;
  if(d<r||f.timer<=.8)f.timer-=dt;
@@ -193,21 +216,13 @@ function updateEnemies(dt){
  warning.children[0].scale.setScalar(clamp(1-f.timer/.8,.05,1));
  if(f.timer<=0){
  warning.visible=false;
- f.timer=boss?2.1:2.67;pulse(p,0xff4825,r);
- if(f.evadeUntil>=t){
-  f.evadeUntil=0;ecd[idx]=0;music(7,12);notify('完美闪避 · 元素技就绪');pulse(P,team[idx].lil,2.1)
- }else if(d<r&&dash<=0&&P.y<p.y+1.9){
- hp[idx]=max(0,hp[idx]-(boss?660:280));tone(-16,.37);$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,170);
- if(hp[idx]<=0){
- let j=hp.findIndex(h=>h>0);if(j>=0){select(j);notify('队友接替出战')}
- else if(trial)return finishTrial(false);
- else{hp=[...hpMax];teleport(0,22);notify('全队已在落花坡复苏')}
+ f.timer=2.67;pulse(p,0xff4825,r);
+ resolveStrike(f,d<r&&P.y<p.y+1.9);
  }
  }
- }
- }
- }else{f.timer=1.9;let k=min(1,dt*2);p.y=solid.moveBody(p,(f.home.x-p.x)*k,(f.home.z-p.z)*k,size*.56,size*1.68)}
+ }else{if(boss)resetTide(f);else f.timer=1.9;let k=min(1,dt*2);p.y=solid.moveBody(p,(f.home.x-p.x)*k,(f.home.z-p.z)*k,size*.56,size*1.68)}
  root.position.copy(p);root.position.y+=size*(1.04+.17*sin(t*3+p.x));root.rotation.y=atan2(P.x-p.x,P.z-p.z);
+ if(boss)poseTide(f,dt);
  f.shadow.position.copy(p);f.shadow.position.y+=.087;
  bar.style.setProperty('--hp',100*f.hp/f.maxhp+'%')
  }
@@ -223,10 +238,11 @@ function portrait(){
  else{storedCamera=[yaw,pitch,zoom];yaw=face+pi+.18;pitch=.072;zoom=.88}
 }
 function teleport(x,z){
+ draw.nextMap=0;
  clearCombo();hit=0;
  if(inside)leaveShop();
  if(storedCamera)portrait();
- P.copy(at(x,z));solid.recover(P);air=fly=climb=swim=false;vy=0;stamina=100;yaw=face=0;pitch=.19;music(0,7,14);pulse(P,teal,2)
+ P.copy(at(x,z));if(trial)P.y=tideFloor;solid.recover(P);air=fly=climb=swim=false;vy=0;stamina=100;yaw=face=0;pitch=.19;music(0,7,14);pulse(P,teal,2)
 }
 function move(dt){
  yaw+=((keys.arrowleft?1:0)-(keys.arrowright?1:0))*dt*1.8;
@@ -252,32 +268,35 @@ function move(dt){
  }else P.y=h;
  swim=!air&&P.y<-.15;
  const deck=P.y>=2.11&&P.z<2&&P.z>-44&&abs(P.x)<2.72;
- const surface=inside?'wood':air?'air':swim?'water':deck?'stone':'earth';
+ const surface=inside?'wood':air?'air':swim?'water':deck||trial?'stone':'earth';
  gameAudio.move(hypot(P.x-x,P.z-z),surface,P.y,fly,wasAir&&!air);
  stamina=clamp(stamina+dt*(fly?-10:climb?-12:run?-15:dash>0?0:19),0,100);
  if(stamina===0)fly=false;
  let m=models[idx];m.root.position.copy(P);m.root.position.y-=swim?.55:0;m.root.rotation.y=face;
  pose(m,t,amount,air,fly,hit/.36,climb,dt?hypot(P.x-x,P.z-z)/dt:0);
  shadow.position.copy(P);shadow.position.y=max(.047,h+.075);shadow.visible=!swim;shadow.material.opacity=highQuality?.36:.65;
- shadow.rotation.x=-pi/2-atan2(height(P.x,P.z+.2)-height(P.x,P.z-.2),.4);
+ shadow.rotation.x=trial?-pi/2:-pi/2-atan2(height(P.x,P.z+.2)-height(P.x,P.z-.2),.4);
  buddy.position.set(P.x+.95*cos(yaw)-sin(yaw)*.69,P.y+1.81+.14*sin(t*3),P.z-.95*sin(yaw)-cos(yaw)*.69);buddy.rotation.y=yaw+.34*sin(t*2)
 }
 let arm=Infinity,armTime=-1,armOrigin=V(0,0,0);
+let battleView=0;
 function positionCamera(){
+ const blend=storedCamera||inside||mode==='photo'?0:battleView*clamp((zoom-1)/3);
+ const distance=zoom+blend*1.6,angle=pitch+blend*.19*clamp((1.09-pitch)/.4);
  const nearBox=inside&&!storedCamera?clamp((2.5-hypot(P.x-roomX-boxX,P.z-boxZ))/1.1):0;
- const a=zoom*cos(pitch),shift=inside&&!storedCamera?min(.87+nearBox*.68,zoom*(.44+.25*nearBox)):0;
- const dx=a*sin(yaw)+shift*cos(yaw),dy=zoom*sin(pitch),dz=a*cos(yaw)-shift*sin(yaw);
- const lift=inside?(storedCamera?.04:.22+.34*nearBox):mix(.04,.6,clamp((zoom-1)/4));
+ const a=distance*cos(angle),shift=inside&&!storedCamera?min(.87+nearBox*.68,distance*(.44+.25*nearBox)):0;
+ const dx=a*sin(yaw)+shift*cos(yaw),dy=distance*sin(angle),dz=a*cos(yaw)-shift*sin(yaw);
+ const lift=inside?(storedCamera?.04:.22+.34*nearBox):mix(.04,.6,clamp((distance-1)/4));
  const eye=P.y+1.5,top=eye+max(0,lift*solid.sweep(P.x,eye,P.z,0,lift,0)-.002);
- const reach=y=>zoom*solid.sweep(P.x,y,P.z,dx,dy,dz);
+ const reach=y=>distance*solid.sweep(P.x,y,P.z,dx,dy,dz);
  if(armOrigin.distanceToSquared(P)>4)arm=Infinity;
  armOrigin.copy(P);
  const limit=min(reach(top),arm+max(0,t-armTime)*8);
  const y=mix(eye,top,clamp((limit-.65)/2));
  arm=y===top?limit:min(limit,reach(y));armTime=t;
- const k=arm/zoom;
+ const k=arm/distance;
  camera.position.set(P.x+k*dx,y+k*dy,P.z+k*dz);
- camera.rotation.set(-pitch,yaw+nearBox*.16,0,'YXZ');camera.updateMatrixWorld();
+ camera.rotation.set(-angle,yaw+nearBox*.16,0,'YXZ');camera.updateMatrixWorld();
  models[idx].root.visible=arm>.48;
  buddy.visible=solid.sweep(P.x,eye,P.z,buddy.position.x-P.x,buddy.position.y-eye,buddy.position.z-P.z,.1)===1;
  uniforms.focus.value.copy(P);uniforms.focus.value.y+=1.45
@@ -295,7 +314,7 @@ function draw(){
  if(draw.distance!==r){draw.distance=r;el.innerHTML=icon('quest')+(r>4?r+' m':'')}
  distanceText='◆  '+r+' m'+(stage===1?'  ·  '+foes.filter(alive).length+' 只':'')
  }else distanceText=chests.filter(c=>c.taken).length+' / '+chests.length;
- for(let f of foes)if(alive(f)&&f.root.visible&&dist(f.p)<17)project(f.bar,f.root.position.clone().add(V(0,1.12*f.size,0)));
+ for(let f of foes)if(alive(f)&&!f.boss&&f.root.visible&&dist(f.p)<17)project(f.bar,f.root.position.clone().add(V(0,1.12*f.size,0)));
  let obj=chests.find(c=>!c.taken&&dist(c)<2.65&&abs(P.y-height(c.x,c.z))<3);
  action=o&&dist(o)<(stage===4?2.65:3.25)&&stage%2===0?['与阿禾交谈','','唤醒引潮铃','','敲响潮音钟'][stage]:obj;
  if(!action&&stage===5&&!inside&&dist(bell)<2.65)action='潮音试炼';
@@ -322,6 +341,7 @@ function draw(){
 }
 function update(dt){
  time.value=t+=dt;move(dt);if(dist(keeper)<12)pose(keeperActor,t,0,false,false,0,false);updateQuarter(dt);if(!inside)updateEnemies(dt);if(!mode)updateJourney();
+ battleView+=((!inside&&nearest(14)?.boss?1:0)-battleView)*min(1,dt*4);
  for(let m of mills)m.rotation.z+=dt*.49;
  bells.forEach((b,i)=>{b.position.y=1.31+.09*sin(t*2);b.rotation.y+=dt*(stage>2+i*2?2:.36)});
  for(let i=effects.length-1;i>=0;i--){
@@ -543,7 +563,7 @@ function press(k){
  if(k==='shift'&&!inside&&!air&&!swim&&stamina>=12){
   stamina-=12;dash=.22;gameAudio.swoosh();
   // Snapshot the threat before the dash carries the player outside the ring.
-  for(const f of foes)if(alive(f)&&f.timer<=dash&&dist(f.p)<(f.boss?4.7:2.8)&&P.y<f.p.y+1.9)
+  for(const f of foes)if(alive(f)&&f.timer<=dash&&dangerAt(f))
    f.evadeUntil=t+dash+.08
  }
  if(k===' '&&!inside){

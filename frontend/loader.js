@@ -12,9 +12,10 @@ const portraits=new T.TextureLoader().load(facePaint),lids=new T.TextureLoader()
 function complexion(id){
  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{night,rain,voice:{value:0},mood:{value:new T.Vector3()},focus:{value:0},dusk,sun:uniforms.sun,clock:time,phase:{value:id*1.31},features:{value:[0,1,-1,.3,-.45,-.6,.62][id]},closed:{value:lids},portrait:{value:portraits},hue:{value:rgb([0x00e7ee,0xff6732,0xb077ff,0x4ca5ff,0x4bfadc,0xffbc6b,0xffa337][id])}},
  vertexShader:`
+ attribute vec2 portraitXY;
  varying vec2 st;varying vec3 n,eye;
  void main(){
-   st=position.xy/.44+.5;
+   st=portraitXY.xy/.44+.5;
    vec4 p=modelMatrix*vec4(position,1.);
    eye=cameraPosition-p.xyz;
    n=mat3(modelMatrix)*normal;
@@ -37,6 +38,16 @@ function complexion(id){
    float gaze=(1.-smoothstep(.045,.103,length(offset)))*(1.-blink);
    uv.x+=.008*gaze*sin(1.52*clock+phase)*smoothstep(.1,.4,sin(.94*clock+phase));
    vec3 c=mix(texture2D(portrait,uv).rgb,texture2D(closed,uv).rgb,blink);
+   vec2 cheek=st-vec2(.722,.349);
+   if(features<-.9){
+     vec2 d=abs(cheek)/vec2(.024,.032);
+     float star=dot(sqrt(d),vec2(1.));
+     c=mix(c,vec3(.97,.59,.15),1.-smoothstep(.86,1.13,star));
+   }else if(features>.9){
+     cheek.y-=.42*cheek.x;
+     float mark=min(length(cheek/vec2(.034,.007)),length((cheek+vec2(.005,.019))/vec2(.019,.005)));
+     c=mix(c,vec3(.87,.23,.14),.8*(1.-smoothstep(.71,1.19,mark)));
+   }
    vec2 lip=uv-vec2(.5,.265);
    lip.y-=lip.x*lip.x*1.85;
    float open=length(lip/vec2(.052+.006*talk-.03*mood.y,.002+.019*talk+.011*mood.y));
@@ -126,6 +137,25 @@ const costume=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
    c+=vec3(.09,.155,.19)*rain*rim;
    gl_FragColor=vec4(c,1.);
  }`});
+// Keep the portrait UVs anchored while sculpting the jaw and chin.
+// Transform packed normals by the inverse transpose of the deformation.
+function sculptFace(id,p,n){
+ const uv=new Float32Array(p.length/3*2);
+ const [a,b,c]=id===1?[-.106,-.008,-.008]:[.094,.01,.006];
+ for(let j=0,k=0;j<p.length;j+=3){
+  const x=p[j],y=p[j+1];
+  uv[k++]=x;uv[k++]=y;
+  if(id!==1&&id!==2)continue;
+  const u=Math.min(1,Math.max(0,(-y-.022)/.129));
+  if(!u)continue;
+  const amount=u*u*(3-2*u),slope=-6*u*(1-u)/.129,scale=1+a*amount;
+  p[j]*=scale;p[j+1]+=b*amount;p[j+2]+=c*amount;
+  const nx=n[j]/scale,nz=n[j+2],ny=(n[j+1]-(a*x*nx+c*nz)*slope)/(1+b*slope);
+  const f=127/(Math.hypot(nx,ny,nz)||1);
+  n[j]=Math.round(nx*f);n[j+1]=Math.round(ny*f);n[j+2]=Math.round(nz*f)
+ }
+ return new T.BufferAttribute(uv,2)
+}
 function asset(name,parent,id=0){
  const key=name+id;
  if(!buffers.has(key)){
@@ -139,10 +169,8 @@ function asset(name,parent,id=0){
     c[3*j+d]=dye===undefined?bytes[k+9+d]:dye>>(16-8*d)
    }
   }
-  if(name==='Face'&&(id===1||id===2)){
-   for(let j=0;j<p.length;j+=3)p[j]*=1+(id===1?-.05:.052)*Math.min(1,Math.max(0,(-p[j+1]-.035)/.094))
-  }
   const g=new T.BufferGeometry();
+  if(name==='Face')g.setAttribute('portraitXY',sculptFace(id,p,n));
   g.setIndex(new T.BufferAttribute(new Uint16Array(bytes.slice(count*13).buffer),1));
   g.setAttribute('position',new T.BufferAttribute(p,3));
   g.setAttribute('normal',new T.BufferAttribute(n,3,true));

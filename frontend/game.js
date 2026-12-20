@@ -422,6 +422,7 @@ function frame(now){
  let dt=clamp((now-last)*.001,0,.16);last=now;
  if(!mode){do{let k=min(dt,.025);update(k);dt-=k}while(dt>.0001&&!mode);draw()}
  else if(mode==='story')directStory(dt);
+ else if(mode==='gallery')showcase.frame(dt);
  else if(mode==='photo')photoFrame();
  requestAnimationFrame(frame)
 }
@@ -438,8 +439,9 @@ function resetKeys(){
  for(let k in keys)keys[k]=false;
  joyX=joyY=0;$('stick').firstChild.style.transform='';drag=null;stickId=null
 }
-function closeMenu(){stopDemo();endShot();mode='';$('dim').hidden=true;resetKeys()}
+function closeMenu(){showcase.close();stopDemo();endShot();mode='';$('dim').hidden=true;resetKeys()}
 function menu(id,hero=idx){
+ showcase.close();
  if(trial)id='challengePause';
  mode=id;resetKeys();
  if(id==='cards')return starCards.open();
@@ -484,6 +486,7 @@ function menu(id,hero=idx){
  $('dim').hidden=false;$('dim').className=['story','melody'].includes(id)?id:'';
  $('panel').innerHTML=(id==='story'?'':button('close','×').replace('<button','<button class="close"'))+'<h2>'+title+'</h2>'+body;
  travelUI.decorate(id);
+ if(id==='gallery')showcase.open(hero);
  $('panel').scrollTop=0;if(id==='map')mapDraw('atlas')
 }
 function interact(){
@@ -548,8 +551,9 @@ $('dim').onclick=e=>{
  else if(k==='sound'){gameAudio.toggle();menu('help');tone(7)}
  else if(k==='gallery'||k==='bag'||k==='cards')menu(k);
  else if(k?.startsWith('hero-'))menu('gallery',Number(k.slice(5)));
- else if(k==='rotate')travelUI.rotate();
- else if(k==='album'){mode='cards';starCards.open('album')}
+ else if(k==='rotate')showcase.turn();
+ else if(k==='zoom')showcase.magnify();
+ else if(k==='album'){showcase.close();mode='cards';starCards.open('album')}
  else if(k==='eat'){
  if(!fruit)return notify('没有晴果了，去寻找宝箱吧');
  if(hp.every((h,i)=>hpMax[i]===h))return notify('伙伴们的生命已满');

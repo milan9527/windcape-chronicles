@@ -35,7 +35,7 @@
 | [market.py](art/market.py) 生成 `Market.blend` | [market-data.js](frontend/market-data.js) 提供三座店铺外部模型和烘焙到顶点颜色的环境遮蔽 |
 | 浏览器运行时 | 生成地形、桥梁、植被、天空和店铺内部，放置模型、碰撞体和交互点 |
 
-Blender 的 Cycles 用于离线预览。实际游戏使用随项目分发的 [Three.js](frontend/lib/LICENSE) 实时绘制。队员与居民共用基础网格与骨架。[actors.js](frontend/actors.js) 选择分件与姿态，[wardrobe.js](frontend/wardrobe.js) 按角色生成发型、服饰和随身物品，在蒙皮绑定前合并几何体。角色页与队伍头像由 [portraits.py](art/portraits.py) 调用相同的实时渲染代码离线生成，浏览时只切换 WebP 图片。修改模型后需重新导出，具体命令见[模型构建](OPERATIONS.md#blender-资产和渲染)。
+Blender 的 Cycles 用于离线预览。实际游戏使用随项目分发的 [Three.js](frontend/lib/LICENSE) 实时绘制。队员与居民共用基础网格与骨架。[actors.js](frontend/actors.js) 选择分件与姿态，[wardrobe.js](frontend/wardrobe.js) 按角色生成发型、服饰和随身物品，在蒙皮绑定前合并几何体。[loader.js](frontend/loader.js) 在加载时调整脸部轮廓和法线，保留五官的贴图坐标。角色页通过 [showcase.js](frontend/showcase.js) 按需创建独立场景、正交相机和渲染器。最多缓存三位旅伴，复用网格数据与纹理，单独驱动骨架、灯光和时间。预览期间暂停主场景更新。队伍头像和四面图由 [portraits.py](art/portraits.py) 离线生成，预览无法启动或丢失 WebGL 上下文时切换到四面图。修改模型后需重新导出，具体命令见[模型构建](OPERATIONS.md#blender-资产和渲染)。
 
 精细画质包含动态投影、湖面倒影、环境光遮蔽、特写景深、抗锯齿、柔光和描边。流畅与自动模式按近期帧率和帧间隔调整渲染分辨率。
 

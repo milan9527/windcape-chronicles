@@ -88,7 +88,8 @@ const travelUI=(()=>{
       <div class="heroInfo">
         <div class="heroList">${team.map((h,i)=>`<button data-do="hero-${i}" aria-label="${h.name}" aria-pressed="${i===id}" style="--tint:${h.color}">
           <img src="${h.mark}-face.webp" alt="">${h.name}</button>`).join('')}</div>
-        <strong>${icon(a.mark)}${a.name} <small>${role}</small></strong>
+        <strong>${icon(a.mark)}${a.name} <small>${role}</small>
+          <button class="heroZoom" data-do="zoom" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg><span>特写</span></button></strong>
         <div class="heroHP">生命　${hp[id]} / ${hpMax[id]}<div class="hpTrack"><i style="width:${hp[id]/hpMax[id]*100}%"></i></div></div>
         <div class="heroSkills"><b>${icon(a.mark)}${a.skill}</b><b>${icon('burst')}${a.burst}</b></div>
         <div>${trait}</div>
@@ -161,7 +162,7 @@ const travelUI=(()=>{
     panel.querySelector('header').append(heading);
     for(const b of panel.querySelectorAll('button:not(.close)')){
       const action=b.dataset.do;
-      if(action==='rotate'||action==='album'||action.startsWith('hero-'))continue;
+      if(action==='rotate'||action==='zoom'||action==='album'||action.startsWith('hero-'))continue;
       const key=actions[action]||(action.startsWith('replay')?'go':action.startsWith('go')?'compass':'quest');
       b.insertAdjacentHTML('afterbegin',icon(key));
     }

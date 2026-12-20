@@ -145,6 +145,25 @@ function glidePose(wings,t,fly,bank,dt,reset){
  }
  return open
 }
+// Only the active explorer and the gallery start gestures. Cutscenes own their poses.
+const gestures=[
+ {duration:3.1,focus:.08,hair:1.14,cloth:1.29},
+ {duration:1.9,focus:.84,hair:.78,cloth:.87},
+ {duration:2.6,focus:.23,hair:.95,cloth:1.06}
+];
+function gestureWeight(model,dt,resting,reset){
+ const style=gestures[model.id];
+ if(!style)return 0;
+ if(reset)model.gesture=model.rest=0;
+ model.rest=resting?(model.rest||0)+dt:0;
+ const delay=model.preview?.32:4.2;
+ const phase=Math.max(0,model.rest-delay)%(style.duration+(model.preview?2.7:7));
+ const w=clamp(phase/style.duration);
+ if(resting||reset)model.beat=w;
+ // Smoothly release a gesture if movement interrupts it.
+ model.gesture=resting?sin(pi*w)**2:(model.gesture||0)*Math.exp(-dt*17);
+ return model.gesture
+}
 function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  let {body,arms,legs,head,tail,tails,wings}=model;
  const elapsed=t-model.lastPose,reset=!(elapsed>=0&&elapsed<.22);
@@ -176,7 +195,10 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  const contact=.64;
  model.touchdown=!jump&&Math.floor((previous+contact)/pi)!==Math.floor((previous+advance+contact)/pi);
  const stride=sin(phase)*walk,cast=sin(hit*pi);
- model.expression.value=mix(model.expression.value,clamp(.45*walk+.94*cast),blend);
+ const style=gestures[model.id];
+ const resting=(speed!==null||model.preview)&&!jump&&!fly&&!climb&&!hit&&walk<.02&&model.landing<.02;
+ const motion=gestureWeight(model,dt,resting,reset)*(1-cast)*(1-glide);
+ model.expression.value=mix(model.expression.value,clamp(.45*walk+.94*cast+motion*(style?.focus||0)),blend);
  let low=0;
  const p=model.root.position,sn=sin(facing),cs=cos(facing);
  for(const foot of legs){
@@ -208,8 +230,23 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
  head.rotation.y=.093*sin(t*1.52)-.077*stride+.21*model.bank;
  head.rotation.x=-body.rotation.x*.57-.58*model.spine.rotation.x;
  head.rotation.z=-.52*model.spine.rotation.z;
+ if(model.id===0){
+  model.spine.rotation.z+=motion*.085;
+  head.rotation.z+=motion*.13;
+  head.rotation.y+=motion*.31*sin(tau*model.beat);
+  head.rotation.x+=motion*.16
+ }else if(model.id===1){
+  model.spine.rotation.y-=motion*.27;
+  head.rotation.y+=motion*.20;
+  head.rotation.x+=motion*(.08+.24*sin(tau*model.beat))
+ }else if(model.id===2){
+  model.spine.rotation.z-=motion*.057;
+  head.rotation.y+=motion*.31;
+  head.rotation.x+=motion*.26;
+  head.rotation.z-=motion*.12
+ }
  // Angular springs, substepped for slow frames. Reset after off-screen time.
- const yawNow=model.root.rotation.y+body.rotation.y;
+ const yawNow=model.root.rotation.y+body.rotation.y+.67*head.rotation.y;
  const turn=yawNow-model.lastYaw;
  const twist=dt?clamp(atan2(sin(turn),cos(turn))/dt,-9,9):0;
  model.lastPose=t;model.lastYaw=yawNow;
@@ -241,8 +278,8 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   swing(lock,.09+lift*.48+walk*.08+.04*sin(t*3+i)+cast*.14,
    clamp(.047*i+.05*sin(t*2+i)+.024*twist,-.19,.19),17)
  }
- follow(tail,0,1);
- for(const {flap,i} of tails)follow(flap,i,1.18);
+ follow(tail,0,style?.hair??1);
+ for(const {flap,i} of tails)follow(flap,i,style?.cloth??1.18);
  // Solve thigh and shin lengths in the sagittal plane, aligning each sole to the ground.
  for(let {i,leg,shin,ankle,rise,forward,swing,pitch} of legs){
   leg.rotation.z=i*.044;
@@ -267,6 +304,19 @@ function pose(model,t,walk,jump,fly,hit,climb,speed=null){
   }
   if(model.id===2&&i===-1){
    arm.rotation.z-=idle*.18;elbow.rotation.x+=idle*(.72+.11*sin(t*2));
+  }
+  if(model.id===0){
+   arm.rotation.z+=i*motion*(.74+.25*i);
+   arm.rotation.x+=motion*.26;
+   elbow.rotation.x+=motion*.32
+  }else if(model.id===1&&i===1){
+   arm.rotation.x+=motion*.94;
+   arm.rotation.z+=motion*.22;
+   elbow.rotation.x+=motion*.76
+  }else if(model.id===2&&i===-1){
+   arm.rotation.x+=motion*1.17;
+   arm.rotation.z-=motion*.18;
+   elbow.rotation.x+=motion*1.21
   }
  }
 }

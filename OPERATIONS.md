@@ -12,6 +12,18 @@
 | `fengjia-service` | 在 ECS Fargate 上运行 `backend/` 中的 Flask 和 Gunicorn 服务，默认一个 ARM64 任务，0.25 vCPU、512 MiB 内存 |
 | `fengjia-edge` | CloudFront、OAC、桶策略和 API Gateway HTTP API |
 
+### 不使用 CloudFormation 部署
+
+`infra/deploy.py` 直接调用 AWS API，资源带有 `Project=windcape` 标签。需 Python 3、boto3、AWS CLI 和能执行 `sudo docker` 的 Linux ARM64 构建机。脚本使用默认 VPC，不新建网络。任务没有公网 IP，经默认 VPC 中已有的共享端点访问 AWS 服务，可用于开启了 VPC Block Public Access 的账号。默认 VPC 需要有 ECR（api 和 dkr）、Secrets Manager、CloudWatch Logs、S3 和 DynamoDB 端点，缺少时脚本会报错退出。这些端点由其他项目共用，若被删除，新任务将无法启动。
+
+| 用途 | 命令 |
+| --- | --- |
+| 首次部署，或失败后续跑 | `python3 infra/deploy.py` |
+| 只更新后端 | `python3 infra/deploy.py service` |
+| 只更新网页与模型 | `python3 infra/deploy.py site` |
+
+资源 ID 记录在 `infra/state.json`，不提交到 Git，请自行备份。文件丢失后重跑会尝试重复创建资源。该文件存在时，`infra/player.py` 管理的是这套环境的账号。
+
 ### 首次部署到独立环境
 
 在项目根目录运行。需 Bash、已授权的 AWS CLI、Python 3 和能执行 `sudo docker` 的 Linux ARM64 构建机。设置 `VPC`、`SUBNET_A`、`SUBNET_B`，指定启用 DNS 的 VPC 和其中两个不同可用区的公有子网。子网需要通往互联网网关的默认路由，可用区需支持 HTTP API VPC Link 和 ARM64 Fargate。

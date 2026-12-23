@@ -3,6 +3,7 @@ import argparse
 import functools
 import hashlib
 import json
+from pathlib import Path
 import re
 import secrets
 import subprocess
@@ -15,6 +16,10 @@ def player_password():
 
 @functools.lru_cache()
 def table():
+    # deploy.py records its resources here. CloudFormation installs have no such file.
+    state = Path(__file__).with_name("state.json")
+    if state.exists():
+        return json.loads(state.read_text())["Table"]
     return subprocess.check_output([
         "aws", "cloudformation", "describe-stacks", "--stack-name", "fengjia-base",
         "--query", "Stacks[0].Outputs[?OutputKey=='Table'].OutputValue", "--output", "text"

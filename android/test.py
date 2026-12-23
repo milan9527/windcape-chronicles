@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 from test_player import temporary_player
 
 file = Path(sys.argv[1])
-origin = 'https://d308ykj7g6xysi.cloudfront.net'
+origin = 'https://d1wsmot709w26w.cloudfront.net'
 with temporary_player() as credentials, sync_playwright() as pw, zipfile.ZipFile(file) as apk:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'), args=[
         '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--autoplay-policy=user-gesture-required'])

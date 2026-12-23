@@ -1,6 +1,6 @@
 # 风岬纪行 · Windcape Chronicles
 
-[打开在线游戏](https://d308ykj7g6xysi.cloudfront.net/) · [项目文档](#项目文档) · [版本记录](RELEASE_NOTES.md)
+[打开在线游戏](https://d1wsmot709w26w.cloudfront.net/) · [项目文档](#项目文档) · [版本记录](RELEASE_NOTES.md)
 
 《风岬纪行》是一款在浏览器中运行的单人 3D 探索游戏。第一章《潮音之城》（City of Tides）从一座沉默的钟楼开始。跟随守钟人阿禾的线索，穿过白石桥，让海上的人重新听见归航的钟声。
 

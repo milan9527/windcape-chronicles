@@ -24,7 +24,7 @@ import java.nio.file.Files;
 import java.util.Collections;
 
 public final class GameActivity extends Activity {
-    private static final String HOST = "d308ykj7g6xysi.cloudfront.net";
+    private static final String HOST = "d1wsmot709w26w.cloudfront.net";
     private static final String START = "https://" + HOST + "/index.html";
     private WebView game;
     private static final int SAVE_PHOTO = 1;

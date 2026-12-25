@@ -33,3 +33,4 @@
 | 浏览器渲染、Blender 资产、AWS 请求路径和云存档 | [系统架构](ARCHITECTURE.md) |
 | 各版本新增内容与玩法变化 | [Release Notes](RELEASE_NOTES.md) |
 | 环境部署、账号管理和模型构建 | [部署与管理](OPERATIONS.md) |
+| T4 GPU 与 CPU 的 Blender 渲染耗时和画质对比 | [渲染对比](docs/gpu-rendering.md) |
